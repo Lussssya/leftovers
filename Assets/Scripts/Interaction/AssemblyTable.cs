@@ -6,6 +6,7 @@ namespace Leftovers
     {
         [SerializeField] Transform[] placementPoints;
         [SerializeField] float placementReach = 4f;
+        [SerializeField] Collider assemblySurface;
 
         ProductInteractable[] occupants;
 
@@ -27,6 +28,25 @@ namespace Leftovers
             Vector3 tablePosition = transform.position;
             playerPosition.y = tablePosition.y;
             return Vector3.Distance(playerPosition, tablePosition) <= placementReach;
+        }
+
+        public bool IsAimedAt(Camera camera)
+        {
+            if (camera == null)
+            {
+                return false;
+            }
+
+            Vector2 pointer = Input.mousePosition;
+            if (Cursor.lockState == CursorLockMode.Locked)
+            {
+                pointer = camera.pixelRect.center;
+            }
+
+            Ray ray = camera.ScreenPointToRay(pointer);
+            RaycastHit hit;
+            return Physics.Raycast(ray, out hit, 10f, ~0, QueryTriggerInteraction.Ignore) &&
+                (hit.collider == assemblySurface || hit.transform.IsChildOf(transform));
         }
 
         public bool TryPlace(ProductInteractable product)

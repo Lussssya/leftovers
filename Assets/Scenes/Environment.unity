@@ -20986,6 +20986,7 @@ MonoBehaviour:
   - {fileID: 915459424}
   - {fileID: 542264994}
   placementReach: 4
+  assemblySurface: {fileID: 191949908}
 --- !u!1 &842279584
 GameObject:
   m_ObjectHideFlags: 0

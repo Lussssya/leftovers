@@ -47,7 +47,8 @@ namespace Leftovers
             get
             {
                 return HeldProduct != null && assemblyTable != null && assemblyTable.HasSpace
-                    && assemblyTable.IsInRange(GetInteractionOriginPosition());
+                    && assemblyTable.IsInRange(GetInteractionOriginPosition())
+                    && assemblyTable.IsAimedAt(interactionCamera);
             }
         }
 
