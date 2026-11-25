@@ -32,19 +32,26 @@ namespace Leftovers
         public void PlaceRequestedProduct(string requestedName)
         {
             int productIndex = FindAvailableProduct(requestedName);
-            if (productIndex < 0 || hidingSpots == null || hidingSpots.Length != 3)
+            if (productIndex < 0 || hidingSpots == null || hidingSpots.Length == 0)
             {
-                Debug.LogError("The request needs an available product and three hiding spots.", this);
+                Debug.LogError("The request needs an available product and a hiding spot.", this);
                 return;
             }
 
+            Transform[] locations = new Transform[hidingSpots.Length];
             for (int i = 0; i < hidingSpots.Length; i++)
             {
-                if (hidingSpots[i] == null)
+                if (hidingSpots[i] != null)
                 {
-                    Debug.LogError("A product hiding spot is missing.", this);
-                    return;
+                    locations[i] = hidingSpots[i].transform;
                 }
+            }
+
+            int spotIndex = ProductSpawnHistory.ChooseLocation(products[productIndex], locations);
+            if (spotIndex < 0)
+            {
+                Debug.LogError("No valid product hiding spot is assigned.", this);
+                return;
             }
 
             for (int i = 0; i < products.Length; i++)
@@ -55,7 +62,6 @@ namespace Leftovers
                 }
             }
 
-            int spotIndex = UnityEngine.Random.Range(0, hidingSpots.Length);
             currentProduct = products[productIndex];
             currentProduct.transform.SetParent(originalParents[productIndex], false);
             currentProduct.transform.localScale = originalScales[productIndex];

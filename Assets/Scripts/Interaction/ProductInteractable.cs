@@ -11,6 +11,10 @@ namespace Leftovers
         [SerializeField] Transform[] spawnSurfaces;
         [SerializeField] float spawnForwardOffset;
         [SerializeField] Vector3 spawnRotation;
+        [SerializeField] bool randomSideSpawn;
+        [SerializeField] float spawnMargin;
+        [SerializeField] float[] spawnHorizontalOffsets;
+        [SerializeField] float spawnAvailableHeight;
         Transform originalParent;
 
         Collider[] productColliders;
@@ -50,10 +54,20 @@ namespace Leftovers
             originalParent = transform.parent;
             if (spawnSurfaces == null || spawnSurfaces.Length == 0) return;
 
-            PlaceOnSpawnSurface(spawnSurfaces[Random.Range(0, spawnSurfaces.Length)]);
+            int surfaceIndex = ProductSpawnHistory.ChooseLocation(this, spawnSurfaces);
+            if (surfaceIndex >= 0)
+            {
+                float horizontalOffset = 0f;
+                if (spawnHorizontalOffsets != null && surfaceIndex < spawnHorizontalOffsets.Length)
+                {
+                    horizontalOffset = spawnHorizontalOffsets[surfaceIndex];
+                }
+
+                PlaceOnSpawnSurface(spawnSurfaces[surfaceIndex], horizontalOffset);
+            }
         }
 
-        void PlaceOnSpawnSurface(Transform surface)
+        void PlaceOnSpawnSurface(Transform surface, float horizontalOffset)
         {
             if (surface == null) return;
 
@@ -62,13 +76,53 @@ namespace Leftovers
             if (surfaceRenderer == null || productRenderer == null) return;
 
             transform.rotation = Quaternion.Euler(spawnRotation);
-            Bounds shelf = surfaceRenderer.bounds;
-            Bounds product = productRenderer.bounds;
-            Vector3 shift = shelf.center - product.center;
-            shift += surface.forward * spawnForwardOffset;
-            shift.y = shelf.max.y - product.min.y;
             transform.SetParent(surface, true);
-            transform.position += shift;
+            Bounds shelf = GetBoundsOnSurface(surfaceRenderer, surface);
+            Bounds product = GetBoundsOnSurface(productRenderer, surface);
+            float margin = Mathf.Max(0f, spawnMargin);
+            float usableWidth = Mathf.Max(0.001f, shelf.size.x - margin * 2f);
+            float usableDepth = Mathf.Max(0.001f, shelf.size.z - margin * 2f);
+            float sizeMultiplier = Mathf.Min(1f, usableWidth / product.size.x);
+            sizeMultiplier = Mathf.Min(sizeMultiplier, usableDepth / product.size.z);
+            if (spawnAvailableHeight > 0f)
+            {
+                sizeMultiplier = Mathf.Min(sizeMultiplier, spawnAvailableHeight / product.size.y);
+            }
+            transform.localScale = transform.localScale * sizeMultiplier;
+            product = GetBoundsOnSurface(productRenderer, surface);
+
+            float horizontalRoom = Mathf.Max(0f, (usableWidth - product.size.x) * 0.5f);
+            float depthRoom = Mathf.Max(0f, (usableDepth - product.size.z) * 0.5f);
+            horizontalOffset = Mathf.Clamp(horizontalOffset, -horizontalRoom, horizontalRoom);
+            if (randomSideSpawn)
+            {
+                horizontalOffset = horizontalRoom;
+                if (Random.Range(0, 2) == 0) horizontalOffset = -horizontalRoom;
+            }
+
+            Vector3 position = shelf.center;
+            position.x += horizontalOffset;
+            position.y = shelf.max.y + product.extents.y;
+            position.z += Mathf.Clamp(spawnForwardOffset, -depthRoom, depthRoom);
+            transform.position += surface.rotation * (position - product.center);
+        }
+
+        Bounds GetBoundsOnSurface(Renderer renderer, Transform surface)
+        {
+            Bounds meshBounds = renderer.localBounds;
+            Quaternion inverseRotation = Quaternion.Inverse(surface.rotation);
+            Vector3 center = inverseRotation * (renderer.transform.TransformPoint(meshBounds.center) - surface.position);
+            Bounds bounds = new Bounds(center, Vector3.zero);
+            for (int x = -1; x <= 1; x += 2)
+            for (int y = -1; y <= 1; y += 2)
+            for (int z = -1; z <= 1; z += 2)
+            {
+                Vector3 corner = meshBounds.center + Vector3.Scale(meshBounds.extents, new Vector3(x, y, z));
+                Vector3 worldPoint = renderer.transform.TransformPoint(corner);
+                bounds.Encapsulate(inverseRotation * (worldPoint - surface.position));
+            }
+
+            return bounds;
         }
 
         void Reset()

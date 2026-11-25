@@ -10239,7 +10239,14 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier:
   displayName: Tomato
-  spawnForwardOffset: 0.2
+  spawnForwardOffset: -0.3
+  spawnMargin: 0.05
+  spawnHorizontalOffsets:
+  - -0.4
+  - -0.4
+  - -0.4
+  - 0.4
+  spawnAvailableHeight: 0.28
   spawnSurfaces:
   - {fileID: 1900071000}
   - {fileID: 1900071001}
@@ -25565,7 +25572,9 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier:
   displayName: Toast
-  spawnForwardOffset: 0.16
+  spawnForwardOffset: 0
+  randomSideSpawn: 1
+  spawnMargin: 0.025
   spawnRotation: {x: 90, y: 0, z: 0}
   spawnSurfaces:
   - {fileID: 1900071010}
@@ -36312,6 +36321,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   availableSpace: {x: 0.7, y: 0.55, z: 0.38}
   productRotation: {x: 90, y: 0, z: 0}
+  placementOffset: {x: 0, y: 0, z: 0}
+  randomSidePlacement: 1
+  placementMargin: 0.025
 --- !u!1 &1514473822
 GameObject:
   m_ObjectHideFlags: 0
@@ -37875,6 +37887,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   availableSpace: {x: 1.2, y: 0.28, z: 0.65}
   productRotation: {x: 90, y: 0, z: 0}
+  placementOffset: {x: 0, y: 0, z: -0.3}
+  randomSidePlacement: 0
+  placementMargin: 0.025
 --- !u!1 &1578313874
 GameObject:
   m_ObjectHideFlags: 0
