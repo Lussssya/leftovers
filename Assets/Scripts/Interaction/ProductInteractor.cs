@@ -110,7 +110,8 @@ namespace Leftovers
             if (HeldProduct != null)
             {
                 ClearTarget();
-                if (handleInputDirectly && Input.GetKeyDown(KeyCode.E))
+                if (handleInputDirectly &&
+                    (Input.GetKeyDown(KeyCode.E) || Input.GetMouseButtonDown(0)))
                 {
                     InteractWithHeldProduct();
                 }
