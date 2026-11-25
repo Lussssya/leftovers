@@ -123,6 +123,11 @@ namespace Leftovers
             {
                 TryInteract();
             }
+            else if (handleInputDirectly && Input.GetMouseButtonDown(0) &&
+                TargetedProduct != null)
+            {
+                PickUpTargetedProduct();
+            }
         }
 
         public bool TryInteract()
