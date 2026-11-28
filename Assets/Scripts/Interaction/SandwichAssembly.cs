@@ -7,7 +7,7 @@ namespace Leftovers
 {
     public class SandwichAssembly : MonoBehaviour
     {
-        [Header("Recipe")]
+        [Header("Required Ingredients - Any Order")]
         [SerializeField] string[] recipeOrder =
         {
             "Toast",
@@ -24,15 +24,17 @@ namespace Leftovers
         [SerializeField] KitchenHud kitchenHud;
         [SerializeField] TodoListUI todoList;
 
-        private int nextIngredientIndex = 0;
+        private IReadOnlyList<ProductInteractable> basket;
+
+        private int nextLayerIndex = 0;
 
         private readonly HashSet<ProductInteractable> placed =
             new HashSet<ProductInteractable>();
 
         public bool IsFinished =>
-            recipeOrder != null &&
-            recipeOrder.Length > 0 &&
-            nextIngredientIndex >= recipeOrder.Length;
+            basket != null &&
+            basket.Count > 0 &&
+            placed.Count >= basket.Count;
 
         public bool IsInRange(Vector3 playerPosition)
         {
@@ -44,74 +46,121 @@ namespace Leftovers
             ) <= assemblyReach;
         }
 
-        public bool TryPlaceNext(
-            IReadOnlyList<ProductInteractable> basket)
+        public void SetBasket(
+            IReadOnlyList<ProductInteractable> items)
         {
-            if (basket == null || IsFinished ||
-                kitchenHud == null ||
-                !kitchenHud.RoundCompleted)
+            basket = items;
+        }
+
+        bool IsRequired(string ingredientName)
+        {
+            foreach (string required in recipeOrder)
             {
-                return false;
+                if (string.Equals(
+                    required.Trim(),
+                    ingredientName.Trim(),
+                    StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
             }
 
-            if (recipeOrder == null ||
-                nextIngredientIndex >= recipeOrder.Length ||
-                layerSlots == null ||
-                nextIngredientIndex >= layerSlots.Length ||
-                layerSlots[nextIngredientIndex] == null)
+            return false;
+        }
+
+        bool AlreadyPlaced(string ingredientName)
+        {
+            foreach (ProductInteractable item in placed)
             {
-                Debug.LogWarning(
-                    "Sandwich assembly slots are not configured."
-                );
-                return false;
+                if (string.Equals(
+                    item.DisplayName.Trim(),
+                    ingredientName.Trim(),
+                    StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
             }
 
-            string neededName =
-                recipeOrder[nextIngredientIndex].Trim();
+            return false;
+        }
 
-            ProductInteractable ingredient = null;
+        List<ProductInteractable> GetAvailable()
+        {
+            List<ProductInteractable> available =
+                new List<ProductInteractable>();
+
+            if (basket == null || recipeOrder == null)
+                return available;
 
             foreach (ProductInteractable item in basket)
             {
                 if (item != null &&
                     !placed.Contains(item) &&
-                    string.Equals(
-                        item.DisplayName.Trim(),
-                        neededName,
-                        StringComparison.OrdinalIgnoreCase))
+                    IsRequired(item.DisplayName) &&
+                    !AlreadyPlaced(item.DisplayName))
                 {
-                    ingredient = item;
-                    break;
+                    available.Add(item);
                 }
             }
 
-            if (ingredient == null)
+            return available;
+        }
+        
+
+        public bool TryPlaceSelected()
+        {
+            if (kitchenHud == null ||
+                !kitchenHud.RoundCompleted ||
+                IsFinished)
+            {
+                return false;
+            }
+
+            List<ProductInteractable> available = GetAvailable();
+
+            if (available.Count == 0)
+                return false;
+
+            if (layerSlots == null ||
+                nextLayerIndex >= layerSlots.Length ||
+                layerSlots[nextLayerIndex] == null)
             {
                 Debug.LogWarning(
-                    "Missing ingredient: " + neededName
+                    "Assembly slots are not configured."
                 );
                 return false;
             }
 
+            // Automatically select the next ingredient
+// in the order it was collected.
+            ProductInteractable ingredient = available[0];
+
             PlaceIngredient(
                 ingredient,
-                layerSlots[nextIngredientIndex]
+                layerSlots[nextLayerIndex]
             );
 
             placed.Add(ingredient);
 
-            if (nextIngredientIndex == 0 && todoList != null)
+            // Player has reached the assembly table.
+            if (nextLayerIndex == 0 && todoList != null)
             {
                 todoList.CompleteTask(3);
             }
 
-            nextIngredientIndex++;
+            nextLayerIndex++;
 
-            Debug.Log("Added to sandwich: " + neededName);
+            Debug.Log(
+                "Added to sandwich: " + ingredient.DisplayName
+            );
+
+            
 
             if (IsFinished)
             {
-                Debug.Log("Sandwich assembled successfully!");
+                Debug.Log(
+                    "Sandwich assembled successfully!"
+                );
 
                 if (todoList != null)
                     todoList.CompleteTask(4);
@@ -124,7 +173,8 @@ namespace Leftovers
             ProductInteractable ingredient,
             Transform slot)
         {
-            Rigidbody rb = ingredient.GetComponent<Rigidbody>();
+            Rigidbody rb =
+                ingredient.GetComponent<Rigidbody>();
 
             if (rb != null)
             {
@@ -141,7 +191,8 @@ namespace Leftovers
 
             ingredient.transform.SetParent(slot, false);
             ingredient.transform.localPosition = Vector3.zero;
-            ingredient.transform.localRotation = Quaternion.identity;
+            ingredient.transform.localRotation =
+                Quaternion.identity;
 
             foreach (Collider col in
                 ingredient.GetComponentsInChildren<Collider>(true))
@@ -152,10 +203,10 @@ namespace Leftovers
             ingredient.gameObject.SetActive(true);
         }
 
+        
         void OnGUI()
         {
             if (kitchenHud == null ||
-                !kitchenHud.RoundCompleted ||
                 Camera.main == null ||
                 !IsInRange(Camera.main.transform.position))
             {
@@ -164,29 +215,57 @@ namespace Leftovers
 
             string message;
 
-            if (IsFinished)
+            if (!kitchenHud.RoundCompleted)
             {
-                message = "Sandwich assembled! Next: microwave.";
+                if (basket == null || basket.Count == 0)
+                    return;
+
+                message =
+                    "[E] Finish collecting (" +
+                    basket.Count + " chosen)";
+            }
+            else if (IsFinished)
+            {
+                message =
+                    "Sandwich complete! Next: microwave.";
             }
             else
             {
-                message = "[E] Add " +
-                    recipeOrder[nextIngredientIndex] +
+                List<ProductInteractable> available =
+                    GetAvailable();
+
+                if (available.Count == 0)
+                    return;
+
+                message =
+                    "[E] Add " +
+                    available[0].DisplayName +
                     " to sandwich (" +
-                    nextIngredientIndex + "/" +
-                    recipeOrder.Length + ")";
+                    placed.Count + "/" +
+                    basket.Count + ")";
             }
+
+            GUIStyle style = new GUIStyle(GUI.skin.box);
+            style.fontSize = 23;
+            style.fontStyle = FontStyle.Bold;
+            style.alignment = TextAnchor.MiddleCenter;
+            style.normal.textColor = Color.white;
+
+            float width = Mathf.Min(
+                680f, Screen.width - 24f
+            );
 
             GUI.Box(
                 new Rect(
-                    Screen.width / 2f - 200f,
-                    Screen.height - 105f,
-                    400f,
-                    48f
+                    (Screen.width - width) / 2f,
+                    Screen.height - 110f,
+                    width,
+                    65f
                 ),
-                message
+                message,
+                style
             );
         }
+
     }
 }
-

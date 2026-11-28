@@ -72,18 +72,47 @@ namespace Leftovers
                 return;
             }
             
-            if (Input.GetKeyDown(KeyCode.E) &&
-                kitchenHud != null &&
+            
+            if (kitchenHud != null &&
                 kitchenHud.RoundCompleted &&
                 sandwichAssembly != null &&
-                sandwichAssembly.IsInRange(GetInteractionOriginPosition()))
+                sandwichAssembly.IsInRange(
+                    GetInteractionOriginPosition()))
             {
-                if (sandwichAssembly.TryPlaceNext(BasketItems))
+                sandwichAssembly.SetBasket(BasketItems);
+
+                // E places the selected ingredient.
+                
+                if (sandwichAssembly != null &&
+                    sandwichAssembly.IsInRange(
+                        GetInteractionOriginPosition()))
                 {
-                    ClearTarget();
-                    return;
+                    sandwichAssembly.SetBasket(BasketItems);
+
+                    if (Input.GetKeyDown(KeyCode.E) &&
+                        kitchenHud != null)
+                    {
+                        // First E: confirm chosen ingredients.
+                        if (!kitchenHud.RoundCompleted)
+                        {
+                            if (BasketCount > 0)
+                            {
+                                kitchenHud.CompleteRequest();
+                                ClearTarget();
+                                return;
+                            }
+                        }
+                        // Later E presses: assemble the sandwich.
+                        else if (sandwichAssembly.TryPlaceSelected())
+                        {
+                            ClearTarget();
+                            return;
+                        }
+                    }
                 }
+
             }
+
 
             
             if (HeldProduct != null)

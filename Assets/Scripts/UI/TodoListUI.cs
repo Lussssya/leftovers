@@ -25,14 +25,16 @@ namespace Leftovers
 
         private bool[] completed;
 
+        
         private readonly Color completedColor =
-            new Color(0.35f, 0.55f, 0.35f);
+            new Color32(145, 220, 159, 255);
 
         private readonly Color activeColor =
-            new Color(0.65f, 0.43f, 0.17f);
+            new Color32(244, 209, 154, 255);
 
         private readonly Color pendingColor =
-            new Color(0.40f, 0.35f, 0.31f);
+            new Color32(212, 218, 228, 255);
+
 
         void Start()
         {

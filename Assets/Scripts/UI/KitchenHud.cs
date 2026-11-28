@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 
@@ -5,14 +7,18 @@ namespace Leftovers
 {
     public class KitchenHud : MonoBehaviour
     {
+        
         [Header("Product Request Sequence")]
         [SerializeField] string[] requestedProducts =
         {
+            "Toast",
             "Cheese",
+            "Tomato",
             "Ketchup"
         };
 
-        int currentRequestIndex = 0;
+        private readonly HashSet<string> collectedProducts =
+            new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         [SerializeField] float fridgeWarningShakeAmount = 5f;
         [Header("Product Request Feedback")]
         [SerializeField] float feedbackDuration = 2.5f;
@@ -353,80 +359,46 @@ namespace Leftovers
         }
         
         
+        
         public bool TryAcceptProduct(ProductInteractable product)
         {
-            if (product == null)
+            if (product == null || !requestActive ||
+                requestedProducts == null ||
+                requestedProducts.Length == 0)
             {
                 return false;
             }
-
-            // Once every request is finished, allow normal pickup.
-            if (!requestActive)
-            {
-                return true;
-            }
-
-            if (requestedProducts == null ||
-                currentRequestIndex >= requestedProducts.Length)
-            {
-                return false;
-            }
-
-            string requestedName =
-                (requestedProducts[currentRequestIndex] ?? "").Trim();
 
             string selectedName = product.DisplayName.Trim();
 
-            bool isCorrect = string.Equals(
-                selectedName,
-                requestedName,
-                System.StringComparison.OrdinalIgnoreCase
+            // Check whether the ingredient belongs to our recipe.
+            bool isRequired = Array.Exists(
+                requestedProducts,
+                name => string.Equals(
+                    name?.Trim(),
+                    selectedName,
+                    StringComparison.OrdinalIgnoreCase
+                )
             );
 
-            // WRONG PRODUCT
-            if (!isCorrect)
+            if (!isRequired || collectedProducts.Contains(selectedName))
             {
-                ShowFeedback(
-                    "Wrong product! Find the " + requestedName + "."
-                );
-
-                Debug.Log("Wrong product: " + selectedName);
-
+                ShowFeedback("I don't think I need this right now.");
                 return false;
             }
 
-            // CORRECT PRODUCT
-            Debug.Log("Correct product: " + selectedName);
+            // Accept any required ingredient, regardless of order.
+            collectedProducts.Add(selectedName);
 
-            currentRequestIndex++;
+            Debug.Log("Collected ingredient: " + selectedName);
 
-            // MORE REQUESTS REMAIN
-            if (currentRequestIndex < requestedProducts.Length)
-            {
-                string nextProduct =
-                    requestedProducts[currentRequestIndex];
-
-                ShowFeedback(
-                    "Correct! Next: " + nextProduct + "."
-                );
-
-                Debug.Log("Next requested product: " + nextProduct);
-            }
-            else
-            {
-                CompleteRequest();
-
-                ShowFeedback(
-                    "All ingredients collected! Go to the assembly table."
-                );
-
-                Debug.Log(
-                    "Collection complete! Ready for sandwich assembly."
-                );
-            }
+            ShowFeedback(
+    "Collected " + selectedName + "!"
+);
 
             return true;
         }
+
 
 
         void ShowFeedback(string message)
@@ -443,81 +415,71 @@ namespace Leftovers
         
         
         
+        
         void DrawProductRequest()
         {
             if (requestedProducts == null ||
-                requestedProducts.Length == 0 ||
-                currentRequestIndex >= requestedProducts.Length)
-            {
+                requestedProducts.Length == 0)
                 return;
-            }
 
-            string productName = requestedProducts[currentRequestIndex];
+            List<string> remaining = new List<string>();
+
+            foreach (string ingredient in requestedProducts)
+            {
+                if (!collectedProducts.Contains(ingredient.Trim()))
+                    remaining.Add(ingredient);
+            }
 
             float width = Mathf.Min(650f, Screen.width - 40f);
             float height = 150f;
-
             float x = Screen.width - width - 24f;
             float y = 24f;
 
-            Rect panel = new Rect(x, y, width, height);
-
-            // Dark background
             GUI.DrawTexture(
-                panel,
+                new Rect(x, y, width, height),
                 Texture2D.whiteTexture,
                 ScaleMode.StretchToFill,
-                true,
-                0f,
+                true, 0f,
                 new Color32(35, 40, 49, 245),
-                0f,
-                18f
+                0f, 18f
             );
 
-            // Golden accent on the left
-            GUI.DrawTexture(
-                new Rect(x, y + 15f, 7f, height - 30f),
-                Texture2D.whiteTexture,
-                ScaleMode.StretchToFill,
-                true,
-                0f,
-                new Color32(235, 177, 95, 255),
-                0f,
-                3f
-            );
+            GUIStyle header = new GUIStyle(GUI.skin.label);
+            header.fontSize = 26;
+            header.fontStyle = FontStyle.Bold;
+            header.normal.textColor =
+                new Color32(235, 190, 120, 255);
 
-            GUIStyle headerStyle = new GUIStyle(GUI.skin.label);
-            headerStyle.fontSize = 28;
-            headerStyle.fontStyle = FontStyle.Bold;
-            headerStyle.normal.textColor = new Color32(235, 190, 120, 255);
+            GUIStyle title = new GUIStyle(GUI.skin.label);
+            title.fontSize = 38;
+            title.fontStyle = FontStyle.Bold;
+            title.normal.textColor = Color.white;
 
-            GUIStyle productStyle = new GUIStyle(GUI.skin.label);
-            productStyle.fontSize = 45;
-            productStyle.fontStyle = FontStyle.Bold;
-            productStyle.normal.textColor = Color.white;
-
-            GUIStyle hintStyle = new GUIStyle(GUI.skin.label);
-            hintStyle.fontSize = 23;
-            hintStyle.normal.textColor = new Color32(205, 210, 220, 255);
+            GUIStyle hint = new GUIStyle(GUI.skin.label);
+            hint.fontSize = 20;
+            hint.wordWrap = true;
+            hint.normal.textColor =
+                new Color32(205, 210, 220, 255);
 
             GUI.Label(
-                new Rect(x + 25f, y + 12f, width - 45f, 35f),
-                $"REQUEST {currentRequestIndex + 1} / {requestedProducts.Length}",
-                headerStyle
+                new Rect(x + 25, y + 10, width - 45, 35),
+                $"INGREDIENTS CHOSEN: {collectedProducts.Count}",
+                header
             );
 
             GUI.Label(
-                new Rect(x + 25f, y + 48f, width - 45f, 58f),
-                "Find the " + productName,
-                productStyle
+                new Rect(x + 25, y + 48, width - 45, 50),
+                "Choose your ingredients",
+                title
             );
 
             GUI.Label(
-                new Rect(x + 25f, y + 110f, width - 45f, 30f),
-                "Pick up the correct ingredient",
-                hintStyle
+                new Rect(x + 25, y + 108, width - 45, 38),
+                "Available: " + string.Join(", ", remaining),
+                hint
             );
         }
+
 
         
         
@@ -527,7 +489,7 @@ namespace Leftovers
                 return;
 
             bool isWrong = feedbackMessage.IndexOf(
-                "wrong",
+                "I don't think",
                 System.StringComparison.OrdinalIgnoreCase
             ) >= 0;
 
@@ -539,18 +501,18 @@ namespace Leftovers
             string title;
 
             if (isWrong)
-                title = "WRONG INGREDIENT!";
+                title = "NOT NEEDED RIGHT NOW";
             else if (isComplete)
                 title = "COLLECTION COMPLETE!";
             else
                 title = "CORRECT INGREDIENT!";
 
             Color background = isWrong
-                ? new Color32(98, 40, 45, 245)
+                ? new Color32(105, 75, 40, 245)
                 : new Color32(39, 91, 64, 245);
 
             Color accent = isWrong
-                ? new Color32(255, 185, 185, 255)
+                ? new Color32(255, 211, 145, 255)
                 : new Color32(170, 240, 190, 255);
 
             float width = Mathf.Min(850f, Screen.width - 40f);
