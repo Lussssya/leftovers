@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using System.Collections.Generic;
 
@@ -63,7 +64,6 @@ namespace Leftovers
             }
         }
 
-
         void Update()
         {
             if (interactionCamera == null || Time.timeScale == 0f)
@@ -71,53 +71,28 @@ namespace Leftovers
                 ClearTarget();
                 return;
             }
-            
-            
-            if (kitchenHud != null &&
-                kitchenHud.RoundCompleted &&
-                sandwichAssembly != null &&
-                sandwichAssembly.IsInRange(
-                    GetInteractionOriginPosition()))
+
+            // Sandwich assembly
+            if (sandwichAssembly != null &&
+                sandwichAssembly.IsInRange(GetInteractionOriginPosition()))
             {
                 sandwichAssembly.SetBasket(BasketItems);
 
-                // E places the selected ingredient.
-                
-                if (sandwichAssembly != null &&
-                    sandwichAssembly.IsInRange(
-                        GetInteractionOriginPosition()))
+                if (Input.GetKeyDown(KeyCode.E) &&
+                    kitchenHud != null &&
+                    kitchenHud.RoundCompleted &&
+                    sandwichAssembly.TryPlaceSelected())
                 {
-                    sandwichAssembly.SetBasket(BasketItems);
-
-                    if (Input.GetKeyDown(KeyCode.E) &&
-                        kitchenHud != null)
-                    {
-                        // First E: confirm chosen ingredients.
-                        if (!kitchenHud.RoundCompleted)
-                        {
-                            if (BasketCount > 0)
-                            {
-                                kitchenHud.CompleteRequest();
-                                ClearTarget();
-                                return;
-                            }
-                        }
-                        // Later E presses: assemble the sandwich.
-                        else if (sandwichAssembly.TryPlaceSelected())
-                        {
-                            ClearTarget();
-                            return;
-                        }
-                    }
+                    ClearTarget();
+                    return;
                 }
-
             }
 
-
-            
+            // Existing held-product interaction
             if (HeldProduct != null)
             {
                 ClearTarget();
+
                 if (Input.GetKeyDown(KeyCode.E))
                 {
                     InteractWithHeldProduct();
@@ -126,13 +101,86 @@ namespace Leftovers
                 return;
             }
 
+            // Existing product targeting and pickup
             Physics.SyncTransforms();
             UpdateTargetSelection();
-            if (TargetedProduct != null && Input.GetKeyDown(KeyCode.E))
+
+            if (TargetedProduct != null &&
+                Input.GetKeyDown(KeyCode.E))
             {
                 PickUpTargetedProduct();
             }
         }
+
+        // void Update()
+        // {
+            // if (interactionCamera == null || Time.timeScale == 0f)
+            // {
+            //     ClearTarget();
+            //     return;
+            // }
+            //
+            //
+            // if (kitchenHud != null &&
+            //     kitchenHud.RoundCompleted &&
+            //     sandwichAssembly != null &&
+            //     sandwichAssembly.IsInRange(
+            //         GetInteractionOriginPosition()))
+            // {
+            //     sandwichAssembly.SetBasket(BasketItems);
+            //
+            //     // E places the selected ingredient.
+            //     
+            //     if (sandwichAssembly != null &&
+            //         sandwichAssembly.IsInRange(
+            //             GetInteractionOriginPosition()))
+            //     {
+            //         sandwichAssembly.SetBasket(BasketItems);
+            //
+            //         if (Input.GetKeyDown(KeyCode.E) &&
+            //             kitchenHud != null)
+            //         {
+            //             // First E: confirm chosen ingredients.
+            //             if (!kitchenHud.RoundCompleted)
+            //             {
+            //                 if (BasketCount > 0)
+            //                 {
+            //                     kitchenHud.CompleteRequest();
+            //                     ClearTarget();
+            //                     return;
+            //                 }
+            //             }
+            //             // Later E presses: assemble the sandwich.
+            //             else if (sandwichAssembly.TryPlaceSelected())
+            //             {
+            //                 ClearTarget();
+            //                 return;
+            //             }
+            //         }
+            //     }
+            //
+            // }
+            //
+            //
+            //
+            // if (HeldProduct != null)
+            // {
+            //     ClearTarget();
+            //     if (Input.GetKeyDown(KeyCode.E))
+            //     {
+            //         InteractWithHeldProduct();
+            //     }
+            //
+            //     return;
+            // }
+            //
+            // Physics.SyncTransforms();
+            // UpdateTargetSelection();
+            // if (TargetedProduct != null && Input.GetKeyDown(KeyCode.E))
+            // {
+            //     PickUpTargetedProduct();
+            // }
+        // }
 
         void InteractWithHeldProduct()
         {

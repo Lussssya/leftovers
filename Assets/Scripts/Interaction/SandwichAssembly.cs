@@ -217,12 +217,8 @@ namespace Leftovers
 
             if (!kitchenHud.RoundCompleted)
             {
-                if (basket == null || basket.Count == 0)
-                    return;
-
                 message =
-                    "[E] Finish collecting (" +
-                    basket.Count + " chosen)";
+                    "Choose ingredients, then confirm in the checklist";
             }
             else if (IsFinished)
             {

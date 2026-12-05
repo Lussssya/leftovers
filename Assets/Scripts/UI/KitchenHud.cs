@@ -16,6 +16,10 @@ namespace Leftovers
             "Tomato",
             "Ketchup"
         };
+        
+        
+        private readonly List<string> roundRecipe =
+            new List<string>();
 
         private readonly HashSet<string> collectedProducts =
             new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -50,6 +54,65 @@ namespace Leftovers
 
         Color highlightColor = new Color(1f, 0.8f, 0.35f, 1f);
         Color productHighlightColor = new Color(1f, 0.72f, 0.2f, 1f);
+        
+        
+        void GenerateRoundRecipe()
+        {
+            roundRecipe.Clear();
+
+            List<string> options = new List<string>();
+
+            foreach (string ingredient in requestedProducts)
+            {
+                if (!string.IsNullOrWhiteSpace(ingredient) &&
+                    !options.Exists(x =>
+                        string.Equals(
+                            x, ingredient.Trim(),
+                            StringComparison.OrdinalIgnoreCase)))
+                {
+                    options.Add(ingredient.Trim());
+                }
+            }
+
+            // Include bread if it is available.
+            string toast = options.Find(x =>
+                string.Equals(
+                    x, "Toast",
+                    StringComparison.OrdinalIgnoreCase));
+
+            if (toast != null)
+            {
+                roundRecipe.Add(toast);
+                options.Remove(toast);
+            }
+
+            // Shuffle the optional ingredients.
+            for (int i = options.Count - 1; i > 0; i--)
+            {
+                int j = UnityEngine.Random.Range(0, i + 1);
+
+                string temp = options[i];
+                options[i] = options[j];
+                options[j] = temp;
+            }
+
+            // Select one or two optional ingredients.
+            int maxExtras = Mathf.Min(2, options.Count);
+            int extras = maxExtras > 0
+                ? UnityEngine.Random.Range(1, maxExtras + 1)
+                : 0;
+
+            for (int i = 0; i < extras; i++)
+            {
+                roundRecipe.Add(options[i]);
+            }
+
+            Debug.Log(
+                "Today's recipe: " +
+                string.Join(", ", roundRecipe)
+            );
+        }
+
 
         void Awake()
         {
@@ -58,6 +121,7 @@ namespace Leftovers
             cabinetInteractor = GetComponent<MouseCabinetInteractor>();
             productInteractor = GetComponent<ProductInteractor>();
             fridgeAlarms = FindObjectsOfType<FridgeDoorAlarm>();
+            GenerateRoundRecipe();
         }
 
         void LateUpdate()
@@ -358,29 +422,6 @@ namespace Leftovers
             }
         }
         
-        
-        public void ConfirmIngredients()
-        {
-            if (RoundCompleted)
-                return;
-
-            if (productInteractor == null ||
-                productInteractor.BasketCount == 0)
-            {
-                ShowFeedback(
-                    "Choose at least one ingredient first."
-                );
-                return;
-            }
-
-            CompleteRequest();
-
-            ShowFeedback(
-                "Ingredients confirmed! Go to the assembly table."
-            );
-
-            Debug.Log("Ingredient selection confirmed.");
-        }
 
         
 
@@ -395,30 +436,58 @@ namespace Leftovers
 
             string selectedName = product.DisplayName.Trim();
 
-            bool isAvailable = Array.Exists(
-                requestedProducts,
+            
+            bool isAvailable = roundRecipe.Exists(
                 name => string.Equals(
-                    name?.Trim(),
+                    name,
                     selectedName,
                     StringComparison.OrdinalIgnoreCase
                 )
             );
 
-            // Ignore items that are not available,
-            // or ingredients already collected.
-            if (!isAvailable ||
-                collectedProducts.Contains(selectedName))
+
+         
+            if (!isAvailable)
             {
+                ShowFeedback("Not for this sandwich!");
                 return false;
             }
 
+            if (collectedProducts.Contains(selectedName))
+            {
+                ShowFeedback("Already collected!");
+                return false;
+            }
+
+            
             collectedProducts.Add(selectedName);
 
             Debug.Log("Collected: " + selectedName);
 
-            ShowFeedback(selectedName + " added to basket!");
+// Check whether every ingredient in today's recipe
+// has been collected.
+            bool allCollected =
+                roundRecipe.Count > 0 &&
+                roundRecipe.TrueForAll(ingredient =>
+                    collectedProducts.Contains(ingredient));
+
+// Automatically complete Task 2 when all ingredients
+// from today's recipe have been collected.
+            if (allCollected)
+            {
+                CompleteRequest();
+
+                ShowFeedback(
+                    "All today's ingredients collected! Go to the assembly table."
+                );
+            }
+            else
+            {
+                ShowFeedback(selectedName + " added to basket!");
+            }
 
             return true;
+
         }
 
 
@@ -447,7 +516,7 @@ namespace Leftovers
 
             List<string> remaining = new List<string>();
 
-            foreach (string ingredient in requestedProducts)
+            foreach (string ingredient in roundRecipe)
             {
                 if (!collectedProducts.Contains(ingredient.Trim()))
                     remaining.Add(ingredient);
@@ -492,7 +561,7 @@ namespace Leftovers
 
             GUI.Label(
                 new Rect(x + 25, y + 48, width - 45, 50),
-                "Choose your ingredients",
+                "Today's sandwich",
                 title
             );
 
@@ -506,109 +575,97 @@ namespace Leftovers
 
         
         
-        void DrawRequestFeedback()
-        {
-            if (string.IsNullOrEmpty(feedbackMessage))
-                
-                return;
-            
-            
-            bool needsIngredient = feedbackMessage.StartsWith(
-                "Choose at least one",
-                StringComparison.OrdinalIgnoreCase
-            );
+ 
+void DrawRequestFeedback()
+{
+    if (string.IsNullOrEmpty(feedbackMessage))
+        return;
 
-            bool isConfirmed = feedbackMessage.StartsWith(
-                "Ingredients confirmed",
-                StringComparison.OrdinalIgnoreCase
-            );
+    bool isRejected =
+        feedbackMessage.StartsWith(
+            "Not for this sandwich",
+            StringComparison.OrdinalIgnoreCase);
 
-            string title = needsIngredient
-                ? "CHOOSE AN INGREDIENT"
+    bool needsIngredient =
+        feedbackMessage.StartsWith(
+            "Choose at least one",
+            StringComparison.OrdinalIgnoreCase);
+
+    bool alreadyCollected =
+        feedbackMessage.StartsWith(
+            "Already collected",
+            StringComparison.OrdinalIgnoreCase);
+
+    bool isConfirmed =
+        feedbackMessage.StartsWith(
+            "Ingredients confirmed",
+            StringComparison.OrdinalIgnoreCase);
+
+    bool isWarning =
+        isRejected || needsIngredient || alreadyCollected;
+
+    string title = isRejected
+        ? "NOT FOR THIS SANDWICH"
+        : needsIngredient
+            ? "CHOOSE AN INGREDIENT"
+            : alreadyCollected
+                ? "ALREADY COLLECTED"
                 : isConfirmed
                     ? "SELECTION CONFIRMED"
                     : "ADDED TO BASKET";
 
-            Color background = needsIngredient
-                ? new Color32(105, 75, 40, 245)
-                : new Color32(35, 40, 49, 245);
+    Color background = isWarning
+        ? new Color32(105, 75, 40, 245)
+        : new Color32(35, 40, 49, 245);
 
-            Color accent = needsIngredient
-                ? new Color32(255, 211, 145, 255)
-                : new Color32(170, 220, 180, 255);
+    Color accent = isWarning
+        ? new Color32(255, 211, 145, 255)
+        : new Color32(170, 220, 180, 255);
 
+    float width = Mathf.Min(850f, Screen.width - 40f);
+    float height = 145f;
+    float x = (Screen.width - width) / 2f;
+    float y = Screen.height - height - 75f;
 
-            // bool isWrong = feedbackMessage.IndexOf(
-            //     "I don't think",
-            //     System.StringComparison.OrdinalIgnoreCase
-            // ) >= 0;
-            //
-            // bool isComplete = feedbackMessage.IndexOf(
-            //     "all ingredients",
-            //     System.StringComparison.OrdinalIgnoreCase
-            // ) >= 0;
-            //
-            // string title;
-            //
-            // if (isWrong)
-            //     title = "NOT NEEDED RIGHT NOW";
-            // else if (isComplete)
-            //     title = "COLLECTION COMPLETE!";
-            // else
-            //     title = "CORRECT INGREDIENT!";
-            //
-            // Color background = isWrong
-            //     ? new Color32(105, 75, 40, 245)
-            //     : new Color32(39, 91, 64, 245);
-            //
-            // Color accent = isWrong
-            //     ? new Color32(255, 211, 145, 255)
-            //     : new Color32(170, 240, 190, 255);
-            //
-            // float width = Mathf.Min(850f, Screen.width - 40f);
-            // float height = 145f;
-            //
-            // float x = (Screen.width - width) / 2f;
-            // float y = Screen.height - height - 75f;
-            //
-            // Rect panel = new Rect(x, y, width, height);
-            //
-            // GUI.DrawTexture(
-            //     panel,
-            //     Texture2D.whiteTexture,
-            //     ScaleMode.StretchToFill,
-            //     true,
-            //     0f,
-            //     background,
-            //     0f,
-            //     18f
-            // );
-            //
-            // GUIStyle titleStyle = new GUIStyle(GUI.skin.label);
-            // titleStyle.alignment = TextAnchor.MiddleCenter;
-            // titleStyle.fontSize = 32;
-            // titleStyle.fontStyle = FontStyle.Bold;
-            // titleStyle.normal.textColor = accent;
-            //
-            // GUIStyle messageStyle = new GUIStyle(GUI.skin.label);
-            // messageStyle.alignment = TextAnchor.MiddleCenter;
-            // messageStyle.fontSize = 34;
-            // messageStyle.fontStyle = FontStyle.Bold;
-            // messageStyle.wordWrap = true;
-            // messageStyle.normal.textColor = Color.white;
-            //
-            // GUI.Label(
-            //     new Rect(x + 15f, y + 12f, width - 30f, 45f),
-            //     title,
-            //     titleStyle
-            // );
-            //
-            // GUI.Label(
-            //     new Rect(x + 25f, y + 60f, width - 50f, 75f),
-            //     feedbackMessage,
-            //     messageStyle
-            // );
-        }
+    Rect panel = new Rect(x, y, width, height);
+
+    GUI.DrawTexture(
+        panel,
+        Texture2D.whiteTexture,
+        ScaleMode.StretchToFill,
+        true,
+        0f,
+        background,
+        0f,
+        18f
+    );
+
+    GUIStyle headerStyle = new GUIStyle(GUI.skin.label);
+    headerStyle.alignment = TextAnchor.MiddleCenter;
+    headerStyle.fontSize = 32;
+    headerStyle.fontStyle = FontStyle.Bold;
+    headerStyle.normal.textColor = accent;
+
+    GUIStyle messageStyle = new GUIStyle(GUI.skin.label);
+    messageStyle.alignment = TextAnchor.MiddleCenter;
+    messageStyle.fontSize = 34;
+    messageStyle.fontStyle = FontStyle.Bold;
+    messageStyle.wordWrap = true;
+    messageStyle.normal.textColor = Color.white;
+
+    GUI.Label(
+        new Rect(x + 15f, y + 12f, width - 30f, 45f),
+        title,
+        headerStyle
+    );
+
+    GUI.Label(
+        new Rect(x + 25f, y + 60f, width - 50f, 75f),
+        feedbackMessage,
+        messageStyle
+    );
+}
+
 
 
         void DrawPauseMenu()
