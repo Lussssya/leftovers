@@ -35,7 +35,7 @@ namespace Leftovers
             ingredients = GetComponent<ProductInteractor>();
         }
 
-        void Update()
+        void LateUpdate()
         {
             Hovered = null;
 

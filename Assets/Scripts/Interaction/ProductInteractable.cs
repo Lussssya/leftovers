@@ -26,6 +26,7 @@ namespace Leftovers
         bool rigidbodyDetectedCollisions;
         bool hasSavedRigidbodyState;
         AssemblyTable placedTable;
+        internal event System.Action<ProductInteractable, Collision> DropContact;
 
         public bool IsHeld { get; private set; }
 
@@ -53,6 +54,7 @@ namespace Leftovers
         {
             originalParent = transform.parent;
             if (spawnSurfaces == null || spawnSurfaces.Length == 0) return;
+            if (originalParent != null && originalParent.GetComponent<ProductHidingSpot>() != null) return;
 
             int surfaceIndex = ProductSpawnHistory.ChooseLocation(this, spawnSurfaces);
             if (surfaceIndex >= 0)
@@ -227,20 +229,39 @@ namespace Leftovers
             IsHeld = false;
         }
 
-        public void PlaceOnTable(AssemblyTable table, Transform placementPoint)
+        void OnCollisionEnter(Collision collision)
         {
-            if (!IsHeld || table == null || placementPoint == null)
+            DropContact?.Invoke(this, collision);
+        }
+
+        void OnCollisionStay(Collision collision)
+        {
+            DropContact?.Invoke(this, collision);
+        }
+
+        public bool PlaceOnTable(AssemblyTable table, Transform placementPoint)
+        {
+            if (placedTable != null || table == null || placementPoint == null)
             {
-                return;
+                return false;
             }
 
             transform.SetParent(placementPoint, false);
             transform.localPosition = Vector3.zero;
             transform.localRotation = Quaternion.identity;
-            RestoreColliders();
+            if (IsHeld)
+            {
+                RestoreColliders();
+            }
+            else if (productRigidbody != null)
+            {
+                rigidbodyDetectedCollisions = productRigidbody.detectCollisions;
+            }
+
             KeepRigidbodyFixed();
             placedTable = table;
             IsHeld = false;
+            return true;
         }
 
         public bool PlaceInSandwich(AssemblyTable table, Transform layerPoint)

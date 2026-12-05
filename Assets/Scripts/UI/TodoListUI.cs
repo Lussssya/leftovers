@@ -1,20 +1,31 @@
-using UnityEngine.UI;
-using UnityEngine;
 using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
 
 namespace Leftovers
 {
+    public enum SandwichTask
+    {
+        CollectIngredients,
+        DeliverIngredients,
+        Assemble,
+        PutInMicrowave,
+        Heat,
+        RemoveFromMicrowave
+    }
+
     public class TodoListUI : MonoBehaviour
     {
-        [Header("Task Texts")]
         [SerializeField] private TMP_Text[] taskTexts;
-        [Header("Progress")]
         [SerializeField] private TMP_Text progressText;
         [SerializeField] private Image progressFill;
 
+        private const float FrameWidth = 1320f;
+        private const float FrameHeight = 400f;
+        private const float ScreenMargin = 24f;
+        private const float ActionFontSize = 90f;
         private readonly string[] tasks =
         {
-            "Open the fridge",
             "Collect the ingredients",
             "Bring ingredients to the table",
             "Assemble the sandwich",
@@ -24,13 +35,34 @@ namespace Leftovers
         };
 
         private bool[] completed;
-        FridgeHum fridge;
+        private int currentTask;
+        private TMP_Text currentTaskText;
+        private TMP_Text cardDetail;
+        private RawImage cardIcon;
+        private Texture2D sandwichIcon;
+        private string ingredientIconName;
+        private string ingredientName;
+        private int ingredientNumber;
+        private int ingredientCount;
+        private bool isDeliveringIngredient;
+        private bool pickedUpIngredient;
+        private Canvas canvas;
+        private RectTransform card;
+        private int lastScreenWidth;
+        private float lastCanvasScale;
+
         Microwave microwave;
         MicrowaveFood sandwich;
 
+        void Awake()
+        {
+            completed = new bool[tasks.Length];
+            SetUpCard();
+            RefreshUI();
+        }
+
         void Start()
         {
-            fridge = FindObjectOfType<FridgeHum>();
             microwave = FindObjectOfType<Microwave>();
         }
 
@@ -41,40 +73,19 @@ namespace Leftovers
 
         void LateUpdate()
         {
-            if (fridge != null && (DoorOpened(fridge.upperDoor) || DoorOpened(fridge.lowerDoor)))
-                CompleteTask(1);
+            UpdateCardLayout();
 
             if (microwave == null || sandwich == null) return;
 
-            if (microwave.food == sandwich) CompleteTask(5);
-            if (sandwich.IsCooked) CompleteTask(6);
-            if (completed[4] && sandwich.IsCooked && microwave.food != sandwich)
-                CompleteTask(7);
+            if (microwave.food == sandwich) CompleteTask(SandwichTask.PutInMicrowave);
+            if (sandwich.IsCooked) CompleteTask(SandwichTask.Heat);
+            if (completed[(int)SandwichTask.PutInMicrowave] && sandwich.IsCooked && microwave.food != sandwich)
+                CompleteTask(SandwichTask.RemoveFromMicrowave);
         }
 
-        bool DoorOpened(FridgeDoor door)
+        public void CompleteTask(SandwichTask task)
         {
-            return door != null && door.Angle >= 5f;
-        }
-
-        private readonly Color completedColor =
-            new Color(0.35f, 0.55f, 0.35f);
-
-        private readonly Color activeColor =
-            new Color(0.65f, 0.43f, 0.17f);
-
-        private readonly Color pendingColor =
-            new Color(0.40f, 0.35f, 0.31f);
-
-        void Awake()
-        {
-            completed = new bool[tasks.Length];
-            RefreshUI();
-        }
-
-        public void CompleteTask(int taskNumber)
-        {
-            int index = taskNumber - 1;
+            int index = (int)task;
 
             if (index < 0 || index >= tasks.Length || completed[index])
                 return;
@@ -85,14 +96,22 @@ namespace Leftovers
 
         public void CompleteNextTask()
         {
-            for (int i = 0; i < completed.Length; i++)
-            {
-                if (!completed[i])
-                {
-                    CompleteTask(i + 1);
-                    return;
-                }
-            }
+            if (currentTask < tasks.Length)
+                CompleteTask((SandwichTask)currentTask);
+        }
+
+        public void SetIngredientRequest(string name, int number, int total, bool isHeld, bool wasPickedUp)
+        {
+            if (name == ingredientName && number == ingredientNumber &&
+                total == ingredientCount && isHeld == isDeliveringIngredient && wasPickedUp == pickedUpIngredient)
+                return;
+
+            ingredientName = name;
+            ingredientNumber = number;
+            ingredientCount = total;
+            isDeliveringIngredient = isHeld;
+            pickedUpIngredient = wasPickedUp;
+            RefreshUI();
         }
 
         [ContextMenu("Test - Complete Next Task")]
@@ -104,59 +123,160 @@ namespace Leftovers
 
         private void RefreshUI()
         {
-            int currentTask = -1;
+            currentTask = 0;
+            while (currentTask < completed.Length && completed[currentTask])
+                currentTask++;
 
-            for (int i = 0; i < completed.Length; i++)
+            if (card == null) return;
+
+            cardDetail.text = "Make a sandwich";
+            if (currentTask == tasks.Length)
             {
-                if (!completed[i])
-                {
-                    currentTask = i;
-                    break;
-                }
+                progressText.text = "COMPLETE";
+                SetActionText("Sandwich ready");
+                SetCardIcon(null);
+                return;
             }
 
-            for (int i = 0; i < tasks.Length; i++)
+            progressText.text = $"STEP {currentTask + 1} / {tasks.Length}";
+            bool isIngredientTask = currentTask == (int)SandwichTask.CollectIngredients ||
+                currentTask == (int)SandwichTask.DeliverIngredients;
+            if (isIngredientTask && !string.IsNullOrEmpty(ingredientName))
             {
-                if (taskTexts == null ||
-                    i >= taskTexts.Length ||
-                    taskTexts[i] == null)
-                    continue;
-
-                if (completed[i])
-                {
-                    taskTexts[i].text = "[x]  " + tasks[i];
-                    taskTexts[i].color = completedColor;
-                }
-                else if (i == currentTask)
-                {
-                    taskTexts[i].text = "●  " + tasks[i];
-                    taskTexts[i].color = activeColor;
-                }
+                string name = ingredientName.ToLowerInvariant();
+                if (isDeliveringIngredient)
+                    SetActionText($"Bring the {name} to the table");
+                else if (pickedUpIngredient)
+                    SetActionText($"Pick up the {name}");
+                else if (name == "toast")
+                    SetActionText("Find the toast in a cabinet");
                 else
-                {
-                    taskTexts[i].text = "○  " + tasks[i];
-                    taskTexts[i].color = pendingColor;
-                }
-            }
-            int completedCount = 0;
+                    SetActionText($"Find the {name}");
 
-            foreach (bool done in completed)
-            {
-                if (done)
-                    completedCount++;
+                cardDetail.text = $"Ingredient {ingredientNumber} of {ingredientCount}";
+                SetCardIcon(ingredientName);
+                return;
             }
 
-            if (progressText != null)
+            SetActionText(tasks[currentTask]);
+            SetCardIcon(null);
+        }
+
+        private void SetActionText(string text)
+        {
+            if (currentTaskText.text == text) return;
+
+            currentTaskText.fontSize = ActionFontSize;
+            float availableWidth = currentTaskText.rectTransform.rect.width - 12f;
+            float textWidth = currentTaskText.GetPreferredValues(text).x;
+            if (textWidth > availableWidth)
+                currentTaskText.fontSize = ActionFontSize * availableWidth / textWidth;
+
+            currentTaskText.text = text;
+        }
+
+        private void SetCardIcon(string name)
+        {
+            if (ingredientIconName == name) return;
+
+            ingredientIconName = name;
+            if (name == null)
+                cardIcon.texture = sandwichIcon;
+            else
+                cardIcon.texture = Resources.Load<Texture2D>("RequestPanel/" + name);
+
+            cardIcon.enabled = cardIcon.texture != null;
+        }
+
+        private void SetUpCard()
+        {
+            canvas = GetComponentInParent<Canvas>();
+            Image oldBackground = GetComponent<Image>();
+            Transform title = transform.Find("TitleText");
+            Texture2D frame = Resources.Load<Texture2D>("RequestPanel/Frame");
+            sandwichIcon = Resources.Load<Texture2D>("RequestPanel/Sandwich");
+
+            if (canvas == null || oldBackground == null || title == null ||
+                taskTexts == null || taskTexts.Length == 0 || taskTexts[0] == null ||
+                progressText == null || progressFill == null || frame == null || sandwichIcon == null)
             {
-                progressText.text =
-                    $"{completedCount} / {tasks.Length} completed";
+                Debug.LogError("The quest card needs its UI references, frame, and sandwich icon.", this);
+                return;
             }
 
-            if (progressFill != null)
+            card = oldBackground.rectTransform;
+            Place(card, 0f, 0f, FrameWidth, FrameHeight);
+            oldBackground.enabled = false;
+            progressFill.transform.parent.gameObject.SetActive(false);
+
+            RawImage frameImage = AddImage("Quest frame", frame, 0f, 0f, FrameWidth, FrameHeight);
+            frameImage.transform.SetAsFirstSibling();
+            cardIcon = AddImage("Quest icon", sandwichIcon, 1050f, 142f, 216f, 216f);
+
+            currentTaskText = taskTexts[0];
+            currentTaskText.transform.SetParent(card, false);
+            for (int i = 1; i < taskTexts.Length; i++)
             {
-                progressFill.fillAmount =
-                    (float)completedCount / tasks.Length;
+                if (taskTexts[i] != null)
+                    taskTexts[i].gameObject.SetActive(false);
             }
+
+            SetUpLabel(progressText, 99f, 27f, 390f, 72f, 49f, FontStyles.Bold, new Color32(45, 25, 14, 255));
+            SetUpLabel(currentTaskText, 90f, 127f, 950f, 122f, ActionFontSize, FontStyles.Bold, new Color32(248, 228, 208, 255));
+
+            cardDetail = title.GetComponent<TMP_Text>();
+            SetUpLabel(cardDetail, 94f, 260f, 930f, 84f, 44f, FontStyles.Normal, new Color32(233, 211, 187, 255));
+            UpdateCardLayout();
+        }
+
+        private void UpdateCardLayout()
+        {
+            if (card == null) return;
+
+            int screenWidth = Screen.width;
+            float canvasScale = canvas.scaleFactor;
+            if (screenWidth == lastScreenWidth && canvasScale == lastCanvasScale) return;
+
+            lastScreenWidth = screenWidth;
+            lastCanvasScale = canvasScale;
+            float width = Mathf.Min(390f, Mathf.Max(1f, screenWidth - 2f * ScreenMargin));
+            float cardScale = width / FrameWidth;
+
+            card.localScale = Vector3.one * (cardScale / canvasScale);
+            card.anchoredPosition = new Vector2(ScreenMargin, -ScreenMargin) / canvasScale;
+        }
+
+        private RawImage AddImage(string imageName, Texture2D texture, float x, float y, float width, float height)
+        {
+            GameObject child = new GameObject(imageName, typeof(RawImage));
+            RawImage image = child.GetComponent<RawImage>();
+            image.rectTransform.SetParent(card, false);
+            Place(image.rectTransform, x, y, width, height);
+            image.texture = texture;
+            image.raycastTarget = false;
+            return image;
+        }
+
+        private void SetUpLabel(TMP_Text label, float x, float y, float width, float height, float size, FontStyles style, Color color)
+        {
+            Place(label.rectTransform, x, y, width, height);
+            label.alignment = TextAlignmentOptions.Left;
+            label.enableWordWrapping = false;
+            label.enableAutoSizing = false;
+            label.fontSize = size;
+            label.fontStyle = style;
+            label.color = color;
+            label.raycastTarget = false;
+        }
+
+        private void Place(RectTransform rect, float x, float y, float width, float height)
+        {
+            Vector2 topLeft = new Vector2(0f, 1f);
+            rect.anchorMin = topLeft;
+            rect.anchorMax = topLeft;
+            rect.pivot = topLeft;
+            rect.anchoredPosition = new Vector2(x, -y);
+            rect.sizeDelta = new Vector2(width, height);
         }
     }
 }

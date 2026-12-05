@@ -2,6 +2,7 @@ using UnityEngine;
 
 namespace Leftovers
 {
+    [DefaultExecutionOrder(10)]
     public class MouseFoodInteractor : MonoBehaviour
     {
         public Camera interactionCamera;
@@ -36,7 +37,7 @@ namespace Leftovers
             if (table != null) servingTable = table.GetComponent<Collider>();
         }
 
-        void Update()
+        void LateUpdate()
         {
             if (Time.timeScale == 0f || Input.GetKeyDown(KeyCode.Escape))
             {
@@ -103,6 +104,7 @@ namespace Leftovers
             }
 
             Ray ray = interactionCamera.ScreenPointToRay(Pointer);
+            Physics.SyncTransforms();
             RaycastHit hit = new RaycastHit();
             bool hitSurface = place && Physics.Raycast(ray, out hit, reach, ~0, QueryTriggerInteraction.Ignore);
             bool overMicrowave = hitSurface && hit.collider.transform.IsChildOf(microwave.transform);

@@ -3,6 +3,7 @@ using UnityEngine;
 
 namespace Leftovers
 {
+    [DefaultExecutionOrder(30)]
     public class KitchenHud : MonoBehaviour
     {
         [Header("Product Request Sequence")]
@@ -15,6 +16,7 @@ namespace Leftovers
         };
 
         int currentRequestIndex = 0;
+        bool pickedUpCurrentIngredient;
         [SerializeField] float fridgeWarningShakeAmount = 5f;
         [Header("Product Request Feedback")]
         [SerializeField] float feedbackDuration = 2.5f;
@@ -56,13 +58,6 @@ namespace Leftovers
         GUIStyle productControlStyle;
         GUIStyle requestStyle;
         GUIStyle fridgeWarningStyle;
-        GUIStyle productRequestHeaderStyle;
-        GUIStyle productRequestTitleStyle;
-        GUIStyle productRequestHintStyle;
-        GUIStyle productRequestShadowStyle;
-        Texture2D productRequestFrame;
-        Texture2D productRequestIcon;
-        string productRequestIconName;
         bool requestActive = true;
         float fridgeWarningTime;
 
@@ -78,26 +73,21 @@ namespace Leftovers
             productInteractor = GetComponent<ProductInteractor>();
             productHidingSpots = GetComponent<ProductHidingSpots>();
             fridgeAlarms = FindObjectsOfType<FridgeDoorAlarm>();
+            if (productHidingSpots != null)
+            {
+                productHidingSpots.PlaceProductsForRound(requestedProducts);
+            }
         }
 
         void Start()
         {
-            PlaceRequestedProduct();
-        }
-
-        void PlaceRequestedProduct()
-        {
-            if (productHidingSpots != null && requestActive && requestedProducts != null
-                && currentRequestIndex < requestedProducts.Length
-                && productHidingSpots.HasProduct(requestedProducts[currentRequestIndex]))
-            {
-                productHidingSpots.PlaceRequestedProduct(requestedProducts[currentRequestIndex]);
-            }
+            UpdateIngredientPrompt();
         }
 
         void LateUpdate()
         {
             UpdateFridgeWarningTime();
+            UpdateIngredientPrompt();
 
             ProductInteractable nextProduct = null;
             Renderer nextHandle = null;
@@ -243,11 +233,6 @@ namespace Leftovers
             {
                 DrawPauseMenu();
             }
-            if (requestActive)
-            {
-                DrawProductRequest();
-            }
-
             if (Time.time < feedbackUntil &&
                 !string.IsNullOrEmpty(feedbackMessage))
             {
@@ -443,7 +428,8 @@ namespace Leftovers
 
             if (todoListUI != null)
             {
-                todoListUI.CompleteTask(3);
+                todoListUI.CompleteTask(SandwichTask.CollectIngredients);
+                todoListUI.CompleteTask(SandwichTask.DeliverIngredients);
             }
         }
 
@@ -465,22 +451,20 @@ namespace Leftovers
                 return true;
             }
 
-            string requestedName = GetRequestedProductName(currentRequestIndex);
-            ShowFeedback("Wrong product! Find the " + requestedName + ".");
+            ShowFeedback("You selected a different ingredient.");
             Debug.Log("Wrong product: " + product.DisplayName);
             return false;
         }
 
         public void NotifyRequestedProductPickedUp(ProductInteractable product)
         {
-            if (productHidingSpots != null)
-            {
-                productHidingSpots.MarkProductCollected(product);
-            }
+            feedbackUntil = 0f;
 
-            if (todoListUI != null && requestActive &&
-                currentRequestIndex == RequestedProductCount - 1 && IsCurrentRequestedProduct(product))
-                todoListUI.CompleteTask(2);
+            if (!requestActive || !IsCurrentRequestedProduct(product)) return;
+
+            pickedUpCurrentIngredient = true;
+            if (todoListUI != null && currentRequestIndex == RequestedProductCount - 1)
+                todoListUI.CompleteTask(SandwichTask.CollectIngredients);
         }
 
         public bool NotifyRequestedProductPlaced(ProductInteractable product)
@@ -490,27 +474,18 @@ namespace Leftovers
                 return false;
             }
 
-            string deliveredName = GetRequestedProductName(currentRequestIndex);
             currentRequestIndex++;
+            pickedUpCurrentIngredient = false;
 
             if (currentRequestIndex < RequestedProductCount)
             {
                 string nextProduct = GetRequestedProductName(currentRequestIndex);
 
-                ShowFeedback(
-                    deliveredName + " delivered! Next: " + nextProduct + "."
-                );
-
                 Debug.Log("Next requested product: " + nextProduct);
-                PlaceRequestedProduct();
             }
             else
             {
                 CompleteRequest();
-
-                ShowFeedback(
-                    "All ingredients delivered! Assemble the sandwich."
-                );
 
                 Debug.Log(
                     "Ingredient delivery complete! Ready for sandwich assembly."
@@ -518,6 +493,21 @@ namespace Leftovers
             }
 
             return true;
+        }
+
+        void UpdateIngredientPrompt()
+        {
+            if (todoListUI == null) return;
+
+            if (!requestActive || currentRequestIndex >= RequestedProductCount)
+            {
+                todoListUI.SetIngredientRequest(null, 0, 0, false, false);
+                return;
+            }
+
+            bool isHeld = productInteractor != null && IsCurrentRequestedProduct(productInteractor.HeldProduct);
+            todoListUI.SetIngredientRequest(GetRequestedProductName(currentRequestIndex),
+                currentRequestIndex + 1, RequestedProductCount, isHeld, pickedUpCurrentIngredient);
         }
 
         public string GetRequestedProductName(int index)
@@ -531,9 +521,9 @@ namespace Leftovers
             return (requestedProducts[index] ?? "").Trim();
         }
 
-        bool IsCurrentRequestedProduct(ProductInteractable product)
+        internal bool IsCurrentRequestedProduct(ProductInteractable product)
         {
-            if (product == null || currentRequestIndex < 0 ||
+            if (!requestActive || product == null || currentRequestIndex < 0 ||
                 currentRequestIndex >= RequestedProductCount)
             {
                 return false;
@@ -562,133 +552,13 @@ namespace Leftovers
         
         
         
-        void DrawProductRequest()
-        {
-            if (requestedProducts == null ||
-                requestedProducts.Length == 0 ||
-                currentRequestIndex >= requestedProducts.Length)
-            {
-                return;
-            }
-
-            CreateProductRequestStyles();
-            string productName = GetRequestedProductName(currentRequestIndex);
-            if (productRequestIconName != productName)
-            {
-                productRequestIconName = productName;
-                productRequestIcon = Resources.Load<Texture2D>("RequestPanel/" + productName);
-            }
-
-            float width = Mathf.Min(650f, Screen.width - 40f) * 0.6f;
-            float scale = width / 1320f;
-            float left = Screen.width - width - 24f;
-            Matrix4x4 originalMatrix = GUI.matrix;
-            Color originalColor = GUI.color;
-            GUI.matrix = originalMatrix * Matrix4x4.TRS(new Vector3(left, 24f, 0f),
-                Quaternion.identity, new Vector3(scale, scale, 1f));
-            GUI.color = Color.white;
-
-            GUI.DrawTexture(new Rect(0f, 0f, 1320f, 400f), productRequestFrame);
-            GUI.Label(new Rect(99f, 27f, 390f, 72f),
-                "REQUEST " + (currentRequestIndex + 1) + " / " + requestedProducts.Length,
-                productRequestHeaderStyle);
-            DrawProductRequestLabel(new Rect(90f, 127f, 940f, 122f),
-                "Find the " + productName, productRequestTitleStyle);
-
-            string requestHint = "Pick up the correct ingredient";
-            if (productInteractor != null &&
-                productInteractor.HeldProduct != null &&
-                IsCurrentRequestedProduct(productInteractor.HeldProduct))
-            {
-                requestHint = "Bring the " + productName + " to the Assembly Table";
-            }
-
-            DrawProductRequestLabel(new Rect(94f, 260f, 930f, 84f),
-                requestHint, productRequestHintStyle);
-            DrawProductRequestIcon();
-
-            GUI.color = originalColor;
-            GUI.matrix = originalMatrix;
-        }
-
-        void CreateProductRequestStyles()
-        {
-            if (productRequestHeaderStyle != null)
-            {
-                return;
-            }
-
-            productRequestFrame = Resources.Load<Texture2D>("RequestPanel/Frame");
-            productRequestHeaderStyle = new GUIStyle(GUI.skin.label);
-            productRequestHeaderStyle.fontSize = 49;
-            productRequestHeaderStyle.fontStyle = FontStyle.Bold;
-            productRequestHeaderStyle.padding = new RectOffset(0, 0, 0, 0);
-            productRequestHeaderStyle.alignment = TextAnchor.MiddleLeft;
-            productRequestHeaderStyle.normal.textColor = new Color32(45, 25, 14, 255);
-            productRequestTitleStyle = new GUIStyle(productRequestHeaderStyle);
-            productRequestTitleStyle.fontSize = 104;
-            productRequestTitleStyle.normal.textColor = new Color32(248, 228, 208, 255);
-            productRequestTitleStyle.wordWrap = true;
-            productRequestHintStyle = new GUIStyle(productRequestTitleStyle);
-            productRequestHintStyle.fontSize = 44;
-            productRequestHintStyle.fontStyle = FontStyle.Normal;
-            productRequestHintStyle.normal.textColor = new Color32(233, 211, 187, 255);
-            productRequestShadowStyle = new GUIStyle(productRequestTitleStyle);
-            productRequestShadowStyle.normal.textColor = new Color32(28, 17, 12, 200);
-        }
-
-        void DrawProductRequestLabel(Rect rectangle, string text, GUIStyle style)
-        {
-            Rect shadow = rectangle;
-            shadow.y = shadow.y + 3f;
-            productRequestShadowStyle.fontSize = style.fontSize;
-            productRequestShadowStyle.fontStyle = style.fontStyle;
-            GUI.Label(shadow, text, productRequestShadowStyle);
-            GUI.Label(rectangle, text, style);
-        }
-
-        void DrawProductRequestIcon()
-        {
-            if (productRequestIcon == null)
-            {
-                return;
-            }
-
-            Rect icon = new Rect(1050f, 133f, 216f, 216f);
-            GUI.DrawTexture(icon, productRequestIcon, ScaleMode.ScaleToFit);
-        }
-
         void DrawRequestFeedback()
         {
             if (string.IsNullOrEmpty(feedbackMessage))
                 return;
 
-            bool isWrong = feedbackMessage.IndexOf(
-                "wrong",
-                System.StringComparison.OrdinalIgnoreCase
-            ) >= 0;
-
-            bool isComplete = feedbackMessage.IndexOf(
-                "all ingredients",
-                System.StringComparison.OrdinalIgnoreCase
-            ) >= 0;
-
-            string title;
-
-            if (isWrong)
-                title = "WRONG INGREDIENT!";
-            else if (isComplete)
-                title = "COLLECTION COMPLETE!";
-            else
-                title = "CORRECT INGREDIENT!";
-
-            Color background = isWrong
-                ? new Color32(98, 40, 45, 245)
-                : new Color32(39, 91, 64, 245);
-
-            Color accent = isWrong
-                ? new Color32(255, 185, 185, 255)
-                : new Color32(170, 240, 190, 255);
+            Color background = new Color32(98, 40, 45, 245);
+            Color accent = new Color32(255, 185, 185, 255);
 
             float width = Mathf.Min(850f, Screen.width - 40f);
             float height = 145f;
@@ -724,7 +594,7 @@ namespace Leftovers
 
             GUI.Label(
                 new Rect(x + 15f, y + 12f, width - 30f, 45f),
-                title,
+                "WRONG INGREDIENT!",
                 titleStyle
             );
 

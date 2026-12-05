@@ -7120,7 +7120,7 @@ MonoBehaviour:
   - Ketchup
   fridgeWarningShakeAmount: 5
   feedbackDuration: 2.5
-  todoListUI: {fileID: 0}
+  todoListUI: {fileID: 27292883}
 --- !u!114 &2125495062
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -6,6 +6,7 @@ using UnityEngine.UIElements;
 
 namespace Leftovers
 {
+    [DefaultExecutionOrder(30)]
     public class KitchenIntro : MonoBehaviour
     {
         public string gameplayScene = "Environment";
@@ -80,6 +81,9 @@ namespace Leftovers
         Vector3 menuPosition;
         Quaternion menuRotation;
         bool menuMoving;
+        const string SensitivityPreference = "Leftovers.MouseSensitivity";
+        const float MinimumSensitivity = .5f;
+        const float MaximumSensitivity = 10f;
         float defaultSensitivity = 2f;
         Camera view;
         Microwave microwave;
@@ -410,8 +414,7 @@ namespace Leftovers
             if (scene.name != gameplayScene) return;
             foreach (FirstPersonController player in FindObjectsOfType<FirstPersonController>())
             {
-                if (PlayerPrefs.HasKey("Leftovers.MouseSensitivity"))
-                    player.mouseSensitivity = PlayerPrefs.GetFloat("Leftovers.MouseSensitivity");
+                player.mouseSensitivity = GetMouseSensitivity(player.mouseSensitivity);
                 PauseControl(player);
             }
             foreach (MouseDoorInteractor doors in FindObjectsOfType<MouseDoorInteractor>())
@@ -549,9 +552,9 @@ namespace Leftovers
             volumeSlider.RegisterValueChangedCallback(ChangeVolume);
             volumeSlider.labelElement.style.color = Color.white;
             optionsPanel.Add(volumeSlider);
-            Slider sensitivitySlider = new Slider("Sensitivity", .1f, 10f);
+            Slider sensitivitySlider = new Slider("Sensitivity", MinimumSensitivity, MaximumSensitivity);
             sensitivitySlider.name = "Sensitivity";
-            sensitivitySlider.SetValueWithoutNotify(PlayerPrefs.GetFloat("Leftovers.MouseSensitivity", defaultSensitivity));
+            sensitivitySlider.SetValueWithoutNotify(GetMouseSensitivity(defaultSensitivity));
             sensitivitySlider.RegisterValueChangedCallback(ChangeSensitivity);
             sensitivitySlider.labelElement.style.color = Color.white;
             optionsPanel.Add(sensitivitySlider);
@@ -565,9 +568,20 @@ namespace Leftovers
             PlayerPrefs.SetFloat("Leftovers.SoundVolume", change.newValue);
         }
 
+        float GetMouseSensitivity(float sceneSensitivity)
+        {
+            float savedSensitivity = PlayerPrefs.GetFloat(SensitivityPreference, sceneSensitivity);
+            if (savedSensitivity < MinimumSensitivity || savedSensitivity > MaximumSensitivity)
+            {
+                return sceneSensitivity;
+            }
+
+            return savedSensitivity;
+        }
+
         void ChangeSensitivity(ChangeEvent<float> change)
         {
-            PlayerPrefs.SetFloat("Leftovers.MouseSensitivity", change.newValue);
+            PlayerPrefs.SetFloat(SensitivityPreference, change.newValue);
         }
 
         void OpenOptions()

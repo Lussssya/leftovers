@@ -36,7 +36,7 @@ namespace Leftovers
             ingredients = GetComponent<ProductInteractor>();
         }
 
-        void Update()
+        void LateUpdate()
         {
             if (interactionCamera == null)
             {

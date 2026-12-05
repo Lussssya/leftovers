@@ -1,9 +1,8 @@
 using UnityEngine;
-using UnityEngine.UIElements;
 using Leftovers;
 
 [RequireComponent(typeof(Rigidbody), typeof(CapsuleCollider))]
-[DefaultExecutionOrder(100)]
+[DefaultExecutionOrder(-50)]
 public class FirstPersonController : MonoBehaviour
 {
     public Camera playerCamera;
@@ -38,8 +37,8 @@ public class FirstPersonController : MonoBehaviour
     [SerializeField] [Min(0f)] float footstepClipGain = 1f;
     public bool IsPaused { get; private set; }
 
-    VisualElement aimDot;
-    PanelSettings aimPanel;
+    const float AimDotRadius = 4.8f;
+
     MouseFoodInteractor food;
     Rigidbody rb;
     CapsuleCollider capsule;
@@ -78,7 +77,6 @@ public class FirstPersonController : MonoBehaviour
             if (doors != null) doors.useCenterAim = true;
             if (cabinets != null) cabinets.useCenterAim = true;
             if (food != null) food.useCenterAim = true;
-            CreateCrosshair();
         }
 
         playerCamera.fieldOfView = fov;
@@ -87,38 +85,6 @@ public class FirstPersonController : MonoBehaviour
         rb.constraints = RigidbodyConstraints.FreezeRotation;
         rb.interpolation = RigidbodyInterpolation.Interpolate;
         previousStepPosition = transform.position;
-    }
-
-    void CreateCrosshair()
-    {
-        GameObject overlay = new GameObject("Center crosshair");
-        overlay.transform.SetParent(transform,false);
-        UIDocument document = overlay.AddComponent<UIDocument>();
-        aimPanel = Instantiate(Resources.Load<PanelSettings>("CrosshairPanel"));
-        document.panelSettings = aimPanel;
-        document.sortingOrder = 100;
-        VisualElement root = document.rootVisualElement;
-        root.pickingMode = PickingMode.Ignore;
-        root.style.position = Position.Absolute;
-        root.style.left = 0;
-        root.style.right = 0;
-        root.style.top = 0;
-        root.style.bottom = 0;
-        aimDot = new VisualElement();
-        aimDot.pickingMode = PickingMode.Ignore;
-        aimDot.style.position = Position.Absolute;
-        aimDot.style.left = Length.Percent(50);
-        aimDot.style.top = Length.Percent(50);
-        aimDot.style.width = 6;
-        aimDot.style.height = 6;
-        aimDot.style.marginLeft = -3;
-        aimDot.style.marginTop = -3;
-        aimDot.style.backgroundColor = new Color(1f,1f,1f,.85f);
-        aimDot.style.borderTopLeftRadius = 3;
-        aimDot.style.borderTopRightRadius = 3;
-        aimDot.style.borderBottomLeftRadius = 3;
-        aimDot.style.borderBottomRightRadius = 3;
-        root.Add(aimDot);
     }
 
     void Start()
@@ -213,7 +179,6 @@ public class FirstPersonController : MonoBehaviour
     void LateUpdate()
     {
         UpdateFootsteps();
-        if (aimDot != null) aimDot.visible = crosshair && !IsPaused;
         if (IsPaused || Time.timeScale == 0f) return;
         Vector3 position = jointOriginalPos;
         if (isCrouched) position.y -= standingHeight-capsule.height;
@@ -225,6 +190,26 @@ public class FirstPersonController : MonoBehaviour
         }
         else timer = 0f;
         joint.localPosition = Vector3.Lerp(joint.localPosition,position,1f-Mathf.Exp(-14f*Time.deltaTime));
+    }
+
+    void OnGUI()
+    {
+        if (!crosshair || IsPaused || Time.timeScale == 0f || playerCamera == null ||
+            Event.current.type != EventType.Repaint)
+        {
+            return;
+        }
+
+        Vector2 center = playerCamera.pixelRect.center;
+        center.y = Screen.height - center.y;
+        DrawAimDot(center, AimDotRadius + 1f, new Color(0f, 0f, 0f, 0.65f));
+        DrawAimDot(center, AimDotRadius, Color.white);
+    }
+
+    void DrawAimDot(Vector2 center, float radius, Color color)
+    {
+        Rect bounds = new Rect(center.x - radius, center.y - radius, radius * 2f, radius * 2f);
+        GUI.DrawTexture(bounds, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, color, 0f, radius);
     }
 
     void UpdateFootsteps()
@@ -270,14 +255,8 @@ public class FirstPersonController : MonoBehaviour
         if (!focused) SetPaused(true);
     }
 
-    void OnDestroy()
-    {
-        if (aimPanel != null) Destroy(aimPanel);
-    }
-
     void OnDisable()
     {
-        if (aimDot != null) aimDot.visible = false;
         if (IsPaused) Time.timeScale = previousTimeScale;
         UnityEngine.Cursor.lockState = CursorLockMode.None;
         UnityEngine.Cursor.visible = true;

@@ -1,0 +1,154 @@
+using UnityEngine;
+
+namespace Leftovers
+{
+    public partial class ProductInteractor
+    {
+        private ProductInteractable droppedProduct;
+
+        public bool CanPlaceHeldProduct
+        {
+            get
+            {
+                if (HeldProduct == null || assemblyTable == null ||
+                    !assemblyTable.HasSpace || interactionCamera == null)
+                {
+                    return false;
+                }
+
+                if (assemblyTable.IsInRange(GetInteractionOriginPosition()) &&
+                    assemblyTable.IsAimedAt(interactionCamera, UsesCenterAim()))
+                {
+                    return true;
+                }
+
+                Collider dropSurface;
+                FindDropPosition(out dropSurface);
+                return assemblyTable.IsPlacementSurface(dropSurface);
+            }
+        }
+
+        void InteractWithHeldProduct()
+        {
+            if (!TryPlaceHeldProduct())
+            {
+                DropHeldProduct();
+            }
+        }
+
+        bool TryPlaceHeldProduct()
+        {
+            if (!CanPlaceHeldProduct)
+            {
+                return false;
+            }
+
+            ProductInteractable product = HeldProduct;
+            if (!assemblyTable.TryPlace(product))
+            {
+                return false;
+            }
+
+            HeldProduct = null;
+            ClearTarget();
+
+            if (kitchenHud != null)
+            {
+                kitchenHud.NotifyRequestedProductPlaced(product);
+            }
+
+            PlayItemSound(placeClip);
+            return true;
+        }
+
+        void DropHeldProduct(bool makeNoise = true)
+        {
+            if (HeldProduct == null)
+            {
+                return;
+            }
+
+            Vector3 dropPosition = FindDropPosition(out _);
+            Quaternion dropRotation = Quaternion.Euler(0f, interactionCamera.transform.eulerAngles.y, 0f);
+            ProductInteractable product = HeldProduct;
+            product.Drop(dropPosition, dropRotation);
+            WatchDroppedProduct(product);
+            PlayItemSound(dropClip);
+            if (makeNoise && kitchenNoise != null)
+            {
+                kitchenNoise.AddItemDropNoise();
+            }
+            HeldProduct = null;
+            ClearTarget();
+        }
+
+        void WatchDroppedProduct(ProductInteractable product)
+        {
+            StopWatchingDroppedProduct();
+            if (!isActiveAndEnabled || assemblyTable == null || kitchenHud == null ||
+                !kitchenHud.IsCurrentRequestedProduct(product))
+            {
+                return;
+            }
+
+            droppedProduct = product;
+            droppedProduct.DropContact += OnDroppedProductContact;
+        }
+
+        void StopWatchingDroppedProduct()
+        {
+            if (droppedProduct != null)
+            {
+                droppedProduct.DropContact -= OnDroppedProductContact;
+            }
+
+            droppedProduct = null;
+        }
+
+        void OnDroppedProductContact(ProductInteractable product, Collision collision)
+        {
+            if (assemblyTable == null || kitchenHud == null || !kitchenHud.IsCurrentRequestedProduct(product))
+            {
+                StopWatchingDroppedProduct();
+                return;
+            }
+
+            if (assemblyTable.TryReceiveDroppedProduct(product, collision))
+            {
+                StopWatchingDroppedProduct();
+                kitchenHud.NotifyRequestedProductPlaced(product);
+            }
+        }
+
+        Vector3 FindDropPosition(out Collider surface)
+        {
+            surface = null;
+            Vector3 origin = GetInteractionOriginPosition();
+            Vector3 forward = Vector3.ProjectOnPlane(interactionCamera.transform.forward, Vector3.up);
+            if (forward.sqrMagnitude < 0.001f)
+            {
+                forward = Vector3.ProjectOnPlane(interactionCamera.transform.up, Vector3.up);
+            }
+
+            forward.Normalize();
+            Vector3 position = origin + forward * dropDistance;
+            position.y = origin.y + dropSurfaceOffset;
+
+            Vector3 rayStart = position + Vector3.up * dropRayHeight;
+            RaycastHit hit;
+            if (Physics.Raycast(
+                rayStart,
+                Vector3.down,
+                out hit,
+                dropRayDistance,
+                interactionLayers,
+                QueryTriggerInteraction.Ignore))
+            {
+                position = hit.point + Vector3.up * dropSurfaceOffset;
+                surface = hit.collider;
+            }
+
+            return position;
+        }
+    }
+}

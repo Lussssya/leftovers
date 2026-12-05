@@ -10,14 +10,12 @@ namespace Leftovers
 
         Transform[] originalParents;
         Vector3[] originalScales;
-        bool[] collectedProducts;
-        ProductInteractable currentProduct;
+        bool placedRoundProducts;
 
         void Awake()
         {
             originalParents = new Transform[products.Length];
             originalScales = new Vector3[products.Length];
-            collectedProducts = new bool[products.Length];
 
             for (int i = 0; i < products.Length; i++)
             {
@@ -29,15 +27,16 @@ namespace Leftovers
             }
         }
 
-        public void PlaceRequestedProduct(string requestedName)
+        public void PlaceProductsForRound(string[] requestedNames)
         {
-            int productIndex = FindAvailableProduct(requestedName);
-            if (productIndex < 0 || hidingSpots == null || hidingSpots.Length == 0)
+            if (placedRoundProducts || requestedNames == null || requestedNames.Length == 0) return;
+            if (hidingSpots == null || hidingSpots.Length == 0)
             {
-                Debug.LogError("The request needs an available product and a hiding spot.", this);
+                Debug.LogError("No ingredient hiding spots are assigned.", this);
                 return;
             }
 
+            placedRoundProducts = true;
             Transform[] locations = new Transform[hidingSpots.Length];
             for (int i = 0; i < hidingSpots.Length; i++)
             {
@@ -47,51 +46,33 @@ namespace Leftovers
                 }
             }
 
-            int spotIndex = ProductSpawnHistory.ChooseLocation(products[productIndex], locations);
-            if (spotIndex < 0)
-            {
-                Debug.LogError("No valid product hiding spot is assigned.", this);
-                return;
-            }
-
             for (int i = 0; i < products.Length; i++)
             {
-                if (products[i] != null && !collectedProducts[i] && MatchesRequest(products[i], requestedName))
+                ProductInteractable product = products[i];
+                if (product == null || !IsRequested(product, requestedNames)) continue;
+
+                if (FindProductIndex(product.DisplayName) != i)
                 {
-                    products[i].gameObject.SetActive(false);
+                    product.gameObject.SetActive(false);
+                    continue;
                 }
+
+                int spotIndex = ProductSpawnHistory.ChooseLocation(product, locations);
+                if (spotIndex < 0)
+                {
+                    Debug.LogError("No hiding spot is available for " + product.DisplayName + ".", this);
+                    continue;
+                }
+
+                hidingSpots[spotIndex].PlaceProduct(product);
+                locations[spotIndex] = null;
             }
-
-            currentProduct = products[productIndex];
-            currentProduct.transform.SetParent(originalParents[productIndex], false);
-            currentProduct.transform.localScale = originalScales[productIndex];
-            hidingSpots[spotIndex].PlaceProduct(currentProduct);
-        }
-
-        public bool HasProduct(string requestedName)
-        {
-            return FindAvailableProduct(requestedName) >= 0;
         }
 
         public bool CanCollectProduct(ProductInteractable product)
         {
-            return !HasProduct(product.DisplayName) || product == currentProduct;
-        }
-
-        public void MarkProductCollected(ProductInteractable product)
-        {
-            for (int i = 0; i < products.Length; i++)
-            {
-                if (products[i] == product)
-                {
-                    collectedProducts[i] = true;
-                    if (currentProduct == product)
-                    {
-                        currentProduct = null;
-                    }
-                    return;
-                }
-            }
+            int productIndex = FindProductIndex(product.DisplayName);
+            return productIndex < 0 || products[productIndex] == product;
         }
 
         public void StoreProduct(ProductInteractable product)
@@ -103,21 +84,26 @@ namespace Leftovers
                     product.gameObject.SetActive(false);
                     product.transform.SetParent(originalParents[i], true);
                     product.transform.localScale = originalScales[i];
-                    collectedProducts[i] = true;
-                    if (currentProduct == product)
-                    {
-                        currentProduct = null;
-                    }
                     return;
                 }
             }
         }
 
-        int FindAvailableProduct(string requestedName)
+        bool IsRequested(ProductInteractable product, string[] requestedNames)
+        {
+            foreach (string requestedName in requestedNames)
+            {
+                if (MatchesRequest(product, requestedName)) return true;
+            }
+
+            return false;
+        }
+
+        int FindProductIndex(string requestedName)
         {
             for (int i = 0; i < products.Length; i++)
             {
-                if (products[i] != null && !collectedProducts[i] && MatchesRequest(products[i], requestedName))
+                if (products[i] != null && MatchesRequest(products[i], requestedName))
                 {
                     return i;
                 }

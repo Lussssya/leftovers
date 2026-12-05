@@ -2,12 +2,14 @@ using UnityEngine;
 
 namespace Leftovers
 {
-    public class ProductInteractor : MonoBehaviour
+    [DefaultExecutionOrder(20)]
+    public partial class ProductInteractor : MonoBehaviour
     {
         [SerializeField] Camera interactionCamera;
         [SerializeField] Transform interactionOrigin;
         [SerializeField] Transform holdPoint;
         KitchenHud kitchenHud;
+        FirstPersonController firstPersonController;
         KitchenNoise kitchenNoise;
         [SerializeField] AssemblyTable assemblyTable;
         [SerializeField] SandwichAssembly sandwichAssembly;
@@ -42,16 +44,6 @@ namespace Leftovers
             }
         }
 
-        public bool CanPlaceHeldProduct
-        {
-            get
-            {
-                return HeldProduct != null && assemblyTable != null && assemblyTable.HasSpace
-                    && assemblyTable.IsInRange(GetInteractionOriginPosition())
-                    && assemblyTable.IsAimedAt(interactionCamera);
-            }
-        }
-
         float lastTargetedTime;
         MouseDoorInteractor doors;
         MouseCabinetInteractor cabinets;
@@ -73,6 +65,7 @@ namespace Leftovers
             }
 
             kitchenHud = GetComponent<KitchenHud>();
+            firstPersonController = GetComponentInParent<FirstPersonController>();
             kitchenNoise = FindObjectOfType<KitchenNoise>();
             doors = GetComponent<MouseDoorInteractor>();
             cabinets = GetComponent<MouseCabinetInteractor>();
@@ -167,41 +160,6 @@ namespace Leftovers
             return sandwichAssembly.TryPlaceNext();
         }
 
-        void InteractWithHeldProduct()
-        {
-            if (!TryPlaceHeldProduct())
-            {
-                DropHeldProduct();
-            }
-        }
-
-        bool TryPlaceHeldProduct()
-        {
-            if (!CanPlaceHeldProduct)
-            {
-                return false;
-            }
-
-            ProductInteractable product = HeldProduct;
-            if (!assemblyTable.TryPlace(product))
-            {
-                return false;
-            }
-
-            HeldProduct = null;
-            ClearTarget();
-
-            if (kitchenHud != null)
-            {
-                kitchenHud.NotifyRequestedProductPlaced(product);
-            }
-
-            PlayItemSound(placeClip);
-            return true;
-        }
-
-        
-        
         void PickUpTargetedProduct()
         {
             if (HeldProduct != null || TargetedProduct == null)
@@ -224,29 +182,11 @@ namespace Leftovers
             selectedProduct.PickUp(holdPoint);
             if (!selectedProduct.IsHeld) return;
 
+            StopWatchingDroppedProduct();
             HeldProduct = selectedProduct;
             ClearTarget();
             if (kitchenHud != null) kitchenHud.NotifyRequestedProductPickedUp(HeldProduct);
             PlayItemSound(pickupClip);
-        }
-
-        void DropHeldProduct(bool makeNoise = true)
-        {
-            if (HeldProduct == null)
-            {
-                return;
-            }
-
-            Vector3 dropPosition = FindDropPosition();
-            Quaternion dropRotation = Quaternion.Euler(0f, interactionCamera.transform.eulerAngles.y, 0f);
-            HeldProduct.Drop(dropPosition, dropRotation);
-            PlayItemSound(dropClip);
-            if (makeNoise && kitchenNoise != null)
-            {
-                kitchenNoise.AddItemDropNoise();
-            }
-            HeldProduct = null;
-            ClearTarget();
         }
 
         void PlayItemSound(AudioClip clip)
@@ -257,39 +197,31 @@ namespace Leftovers
             }
         }
 
-        Vector3 FindDropPosition()
-        {
-            Vector3 origin = GetInteractionOriginPosition();
-            Vector3 forward = Vector3.ProjectOnPlane(interactionCamera.transform.forward, Vector3.up);
-            if (forward.sqrMagnitude < 0.001f)
-            {
-                forward = Vector3.ProjectOnPlane(interactionCamera.transform.up, Vector3.up);
-            }
-
-            forward.Normalize();
-            Vector3 position = origin + forward * dropDistance;
-            position.y = origin.y + dropSurfaceOffset;
-
-            Vector3 rayStart = position + Vector3.up * dropRayHeight;
-            RaycastHit hit;
-            if (Physics.Raycast(
-                rayStart,
-                Vector3.down,
-                out hit,
-                dropRayDistance,
-                interactionLayers,
-                QueryTriggerInteraction.Ignore))
-            {
-                position = hit.point + Vector3.up * dropSurfaceOffset;
-            }
-
-            return position;
-        }
-
         void UpdateTargetSelection()
         {
-            ProductInteractable mouseProduct = FindMouseHoverTarget();
+            if (UsesCenterAim())
+            {
+                ProductInteractable centerProduct = FindExactCenterTarget();
+                if (centerProduct == null)
+                {
+                    ClearTarget();
+                }
+                else
+                {
+                    SetTarget(centerProduct);
+                }
+
+                return;
+            }
+
+            ProductInteractable mouseProduct = FindMouseHoverTargetAt(Input.mousePosition);
             ChooseTarget(mouseProduct);
+        }
+
+        bool UsesCenterAim()
+        {
+            return (firstPersonController != null && firstPersonController.isActiveAndEnabled) ||
+                Cursor.lockState == CursorLockMode.Locked;
         }
 
         void ChooseTarget(ProductInteractable mouseProduct)
@@ -366,13 +298,6 @@ namespace Leftovers
             {
                 ClearTarget();
             }
-        }
-
-        ProductInteractable FindMouseHoverTarget()
-        {
-            Vector2 pointer = Input.mousePosition;
-            if (Cursor.lockState == CursorLockMode.Locked) pointer = interactionCamera.pixelRect.center;
-            return FindMouseHoverTargetAt(pointer);
         }
 
         ProductInteractable FindMouseHoverTargetAt(Vector2 pointer)
@@ -497,7 +422,7 @@ namespace Leftovers
 
         ProductInteractable FindExactCenterTarget()
         {
-            Ray centerRay = interactionCamera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
+            Ray centerRay = interactionCamera.ScreenPointToRay(interactionCamera.pixelRect.center);
             return FindDirectTarget(centerRay);
         }
 
@@ -694,6 +619,7 @@ namespace Leftovers
 
         void OnDisable()
         {
+            StopWatchingDroppedProduct();
             ClearTarget();
             if (HeldProduct != null && interactionCamera != null)
             {

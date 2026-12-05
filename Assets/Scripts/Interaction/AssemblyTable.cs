@@ -21,6 +21,7 @@ namespace Leftovers
         void Awake()
         {
             EnsureOccupants();
+            BindTabletop();
         }
 
         public bool IsInRange(Vector3 playerPosition)
@@ -30,7 +31,7 @@ namespace Leftovers
             return Vector3.Distance(playerPosition, tablePosition) <= placementReach;
         }
 
-        public bool IsAimedAt(Camera camera)
+        public bool IsAimedAt(Camera camera, bool useCenterAim)
         {
             if (camera == null)
             {
@@ -38,7 +39,7 @@ namespace Leftovers
             }
 
             Vector2 pointer = Input.mousePosition;
-            if (Cursor.lockState == CursorLockMode.Locked)
+            if (useCenterAim)
             {
                 pointer = camera.pixelRect.center;
             }
@@ -46,7 +47,27 @@ namespace Leftovers
             Ray ray = camera.ScreenPointToRay(pointer);
             RaycastHit hit;
             return Physics.Raycast(ray, out hit, 10f, ~0, QueryTriggerInteraction.Ignore) &&
-                (hit.collider == assemblySurface || hit.transform.IsChildOf(transform));
+                IsPlacementSurface(hit.collider);
+        }
+
+        public bool IsPlacementSurface(Collider surface)
+        {
+            BindTabletop();
+            return surface != null && (surface == assemblySurface || surface.transform.IsChildOf(transform));
+        }
+
+        void BindTabletop()
+        {
+            if (assemblySurface != null || transform.parent == null)
+            {
+                return;
+            }
+
+            Transform tabletop = transform.parent.Find("Dining tabletop");
+            if (tabletop != null)
+            {
+                assemblySurface = tabletop.GetComponent<Collider>();
+            }
         }
 
         public bool TryPlace(ProductInteractable product)
@@ -56,14 +77,36 @@ namespace Leftovers
                 return false;
             }
 
+            return TryPlaceInSlot(product);
+        }
+
+        internal bool TryReceiveDroppedProduct(ProductInteractable product, Collision collision)
+        {
+            if (product.IsHeld || !IsPlacementSurface(collision.collider))
+            {
+                return false;
+            }
+
+            for (int i = 0; i < collision.contactCount; i++)
+            {
+                if (collision.GetContact(i).normal.y > 0.5f)
+                {
+                    return TryPlaceInSlot(product);
+                }
+            }
+
+            return false;
+        }
+
+        bool TryPlaceInSlot(ProductInteractable product)
+        {
             int pointIndex = FindNextFreePoint();
-            if (pointIndex < 0)
+            if (pointIndex < 0 || !product.PlaceOnTable(this, placementPoints[pointIndex]))
             {
                 return false;
             }
 
             occupants[pointIndex] = product;
-            product.PlaceOnTable(this, placementPoints[pointIndex]);
             return true;
         }
 

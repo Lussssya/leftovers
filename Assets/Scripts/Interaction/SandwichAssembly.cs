@@ -106,7 +106,7 @@ namespace Leftovers
                 Debug.Log("Sandwich assembled successfully!");
                 if (todoList != null)
                 {
-                    todoList.CompleteTask(4);
+                    todoList.CompleteTask(SandwichTask.Assemble);
                 }
             }
 
@@ -115,26 +115,15 @@ namespace Leftovers
 
         void OnGUI()
         {
-            if (kitchenHud == null || !kitchenHud.RoundCompleted ||
+            if (kitchenHud == null || !kitchenHud.RoundCompleted || IsFinished ||
                 Camera.main == null ||
                 !IsInRange(Camera.main.transform.position))
             {
                 return;
             }
 
-            string message;
-            if (IsFinished)
-            {
-                message = "Sandwich assembled! Next: microwave.";
-            }
-            else
-            {
-                string ingredientName =
-                    kitchenHud.GetRequestedProductName(nextIngredientIndex);
-                message = "[E] Add " + ingredientName +
-                    " to sandwich (" + nextIngredientIndex + "/" +
-                    kitchenHud.RequestedProductCount + ")";
-            }
+            string ingredientName = kitchenHud.GetRequestedProductName(nextIngredientIndex);
+            string message = "[E] Add " + ingredientName + " to sandwich";
 
             GUI.Box(
                 new Rect(
