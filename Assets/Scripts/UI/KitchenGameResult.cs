@@ -60,7 +60,7 @@ namespace Leftovers
             {
                 if (noiseBar == null || !noiseBar.isActiveAndEnabled || noiseBar.IsFull)
                 {
-                    EndGame(false, "Too much noise woke someone up.");
+                    EndGame(false, GetNoiseLossReason());
                 }
                 return;
             }
@@ -72,6 +72,46 @@ namespace Leftovers
             if (served) settled += Time.deltaTime;
             else settled = 0f;
             if (served && settled >= tableSettleSeconds) EndGame(true, "Midnight snack secured.");
+        }
+
+        string GetNoiseLossReason()
+        {
+            if (kitchenNoise.LossCause == NoiseCause.ProductDropped)
+            {
+                return "You dropped a product and woke someone up.";
+            }
+
+            if (kitchenNoise.LossCause == NoiseCause.ShelfDoorSlam)
+            {
+                return "You slammed a cabinet door and woke someone up.";
+            }
+
+            if (kitchenNoise.LossCause == NoiseCause.FridgeDoorSlam)
+            {
+                return "You slammed the fridge door and woke someone up.";
+            }
+
+            if (kitchenNoise.LossCause == NoiseCause.MicrowaveDoorSlam)
+            {
+                return "You slammed the microwave door and woke someone up.";
+            }
+
+            if (kitchenNoise.LossCause == NoiseCause.FridgeBeep)
+            {
+                return "The fridge beep woke someone up.";
+            }
+
+            if (kitchenNoise.LossCause == NoiseCause.MicrowaveBeep)
+            {
+                return "The microwave beep woke someone up.";
+            }
+
+            if (kitchenNoise.LossCause == NoiseCause.FloorCreak)
+            {
+                return "The creaking floor woke someone up.";
+            }
+
+            return "Too much noise woke someone up.";
         }
 
         bool FoodOnTable(MicrowaveFood food)

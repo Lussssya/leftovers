@@ -2,11 +2,28 @@ using UnityEngine;
 
 namespace Leftovers
 {
+    public enum NoiseCause
+    {
+        Unknown,
+        ProductDropped,
+        ShelfDoorSlam,
+        FridgeDoorSlam,
+        MicrowaveDoorSlam,
+        FridgeBeep,
+        MicrowaveBeep,
+        FloorCreak
+    }
+
     public class KitchenNoise : MonoBehaviour
     {
         [SerializeField] Transform player;
         [SerializeField] AudioSource snoringSource;
         [SerializeField] AudioSource[] kitchenSounds;
+        [SerializeField] AudioSource fridgeNoiseSource;
+        [SerializeField] AudioSource microwaveCookingNoiseSource;
+        [SerializeField] AudioSource microwaveBeepNoiseSource;
+        [SerializeField] AudioSource[] floorCreakSources;
+        [SerializeField] FridgeDoor[] fridgeDoors;
         [SerializeField] float maximumNoise = 100f;
         [SerializeField] float recoveryPerSecond = 8f;
         [SerializeField] float movementNoisePerMeter = 4f;
@@ -27,6 +44,7 @@ namespace Leftovers
         bool snoringPaused;
 
         public bool LimitReached { get; private set; }
+        public NoiseCause LossCause { get; private set; }
 
         public float NormalizedNoise
         {
@@ -82,7 +100,9 @@ namespace Leftovers
 
             noise = Mathf.Max(0f, noise - Mathf.Max(0f, recoveryPerSecond) * seconds);
             AddMovementNoise();
-            AddNoise(MeasureKitchenSounds() * Mathf.Max(0f, soundNoisePerSecond) * seconds);
+            NoiseCause cause;
+            float loudness = MeasureKitchenSounds(out cause);
+            AddNoise(loudness * Mathf.Max(0f, soundNoisePerSecond) * seconds, cause);
         }
 
         void AddMovementNoise()
@@ -103,8 +123,9 @@ namespace Leftovers
             RememberPlayerPosition();
         }
 
-        float MeasureKitchenSounds()
+        float MeasureKitchenSounds(out NoiseCause cause)
         {
+            cause = NoiseCause.Unknown;
             float loudness = 0f;
             if (kitchenSounds == null)
             {
@@ -118,17 +139,85 @@ namespace Leftovers
                     continue;
                 }
 
-                loudness = Mathf.Max(loudness, source.volume);
+                if (source.volume > loudness)
+                {
+                    loudness = source.volume;
+                    cause = GetNoiseCause(source);
+                }
             }
 
             return Mathf.Clamp01(loudness * Mathf.Max(0f, soundSensitivity));
+        }
+
+        NoiseCause GetNoiseCause(AudioSource source)
+        {
+            if (source == microwaveCookingNoiseSource)
+            {
+                return NoiseCause.Unknown;
+            }
+
+            if (source == fridgeNoiseSource)
+            {
+                return NoiseCause.FridgeBeep;
+            }
+
+            if (source == microwaveBeepNoiseSource)
+            {
+                return NoiseCause.MicrowaveBeep;
+            }
+
+            if (floorCreakSources != null)
+            {
+                foreach (AudioSource creakSource in floorCreakSources)
+                {
+                    if (source == creakSource)
+                    {
+                        return NoiseCause.FloorCreak;
+                    }
+                }
+            }
+
+            return NoiseCause.Unknown;
+        }
+
+        NoiseCause GetDoorSlamCause(FridgeDoor door)
+        {
+            if (door == null)
+            {
+                return NoiseCause.Unknown;
+            }
+
+            Microwave microwave = door.GetComponentInParent<Microwave>();
+            if (microwave != null && microwave.door == door)
+            {
+                return NoiseCause.MicrowaveDoorSlam;
+            }
+
+            CabinetPart cabinet = door.GetComponentInParent<CabinetPart>();
+            if (cabinet != null && cabinet.hingedDoor == door)
+            {
+                return NoiseCause.ShelfDoorSlam;
+            }
+
+            if (fridgeDoors != null)
+            {
+                foreach (FridgeDoor fridgeDoor in fridgeDoors)
+                {
+                    if (door == fridgeDoor)
+                    {
+                        return NoiseCause.FridgeDoorSlam;
+                    }
+                }
+            }
+
+            return NoiseCause.Unknown;
         }
 
         void OnDoorSound(FridgeDoor door, DoorSoundKind kind, float amount)
         {
             if (kind == DoorSoundKind.Slam)
             {
-                AddNoise(Mathf.Max(1f, maximumNoise));
+                AddNoise(Mathf.Max(1f, maximumNoise), GetDoorSlamCause(door));
                 return;
             }
 
@@ -137,12 +226,17 @@ namespace Leftovers
 
         public void AddItemDropNoise()
         {
-            AddNoise(itemDropNoise);
+            AddNoise(itemDropNoise, NoiseCause.ProductDropped);
         }
 
         public void AddNoise(float amount)
         {
-            if (!isActiveAndEnabled || Time.timeScale == 0f || amount <= 0f)
+            AddNoise(amount, NoiseCause.Unknown);
+        }
+
+        void AddNoise(float amount, NoiseCause cause)
+        {
+            if (!isActiveAndEnabled || Time.timeScale == 0f || amount <= 0f || LimitReached)
             {
                 return;
             }
@@ -150,6 +244,7 @@ namespace Leftovers
             noise = Mathf.Clamp(noise + amount, 0f, Mathf.Max(1f, maximumNoise));
             if (NormalizedNoise >= 1f)
             {
+                LossCause = cause;
                 LimitReached = true;
             }
         }

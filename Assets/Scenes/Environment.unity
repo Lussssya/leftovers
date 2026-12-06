@@ -11151,6 +11151,16 @@ MonoBehaviour:
   - {fileID: 716275127}
   - {fileID: 892390043}
   - {fileID: 1410706500}
+  fridgeNoiseSource: {fileID: 716275127}
+  microwaveCookingNoiseSource: {fileID: 847515531}
+  microwaveBeepNoiseSource: {fileID: 895368919}
+  floorCreakSources:
+  - {fileID: 32091183}
+  - {fileID: 892390043}
+  - {fileID: 1410706500}
+  fridgeDoors:
+  - {fileID: 1343577940}
+  - {fileID: 1343577939}
   maximumNoise: 100
   recoveryPerSecond: 8
   movementNoisePerMeter: 4
