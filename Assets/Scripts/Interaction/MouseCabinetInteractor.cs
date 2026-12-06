@@ -2,6 +2,7 @@ using UnityEngine;
 
 namespace Leftovers
 {
+    [DefaultExecutionOrder(25)]
     public class MouseCabinetInteractor : MonoBehaviour
     {
         public Camera interactionCamera;
@@ -53,6 +54,11 @@ namespace Leftovers
             if (heldPart != null)
             {
                 DragPart();
+                return;
+            }
+
+            if (ingredients != null && ingredients.HasProductInteractionPriority)
+            {
                 return;
             }
 

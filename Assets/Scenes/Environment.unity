@@ -7183,7 +7183,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier:
   displayName: Cheese
-  hoverPadding: 0.15
+  hoverPadding: 0.20
   hoverArea: {fileID: 919789496}
 --- !u!65 &300220396
 BoxCollider:
@@ -10252,7 +10252,7 @@ MonoBehaviour:
   - {fileID: 1900071001}
   - {fileID: 1900071002}
   - {fileID: 1900071003}
-  hoverPadding: 0.15
+  hoverPadding: 0.20
   hoverArea: {fileID: 145296253}
 --- !u!65 &434030586
 BoxCollider:
@@ -25581,7 +25581,7 @@ MonoBehaviour:
   - {fileID: 1900071011}
   - {fileID: 1900071012}
   - {fileID: 1900071013}
-  hoverPadding: 0.15
+  hoverPadding: 0.20
   hoverArea: {fileID: 1364647039}
 --- !u!65 &1045973218
 BoxCollider:
@@ -39403,7 +39403,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier:
   displayName: Ketchup
-  hoverPadding: 0.15
+  hoverPadding: 0.20
   hoverArea: {fileID: 48605380}
 --- !u!65 &1646835493
 BoxCollider:

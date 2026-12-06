@@ -2,6 +2,7 @@ using UnityEngine;
 
 namespace Leftovers
 {
+    [DefaultExecutionOrder(25)]
     public class MouseDoorInteractor : MonoBehaviour
     {
         public Camera interactionCamera;
@@ -58,6 +59,12 @@ namespace Leftovers
                 return;
             }
 
+            if (ingredients != null && ingredients.HasProductInteractionPriority)
+            {
+                Hovered = null;
+                return;
+            }
+
             FindHandle(pointer);
             if (Hovered != null && Input.GetMouseButtonDown(0) &&
                 (ingredients == null || !ingredients.IsCarryingIngredient))
@@ -71,14 +78,31 @@ namespace Leftovers
             Hovered = null;
             Physics.SyncTransforms();
             Ray ray = interactionCamera.ScreenPointToRay(pointer);
-            RaycastHit hit;
+            RaycastHit hit = new RaycastHit();
             float rayDistance = reach;
             if (interactionOrigin != null)
             {
                 rayDistance = rayDistance + Vector3.Distance(interactionCamera.transform.position, interactionOrigin.position);
             }
 
-            bool found = Physics.Raycast(ray, out hit, rayDistance, interactionLayers, QueryTriggerInteraction.Collide);
+            RaycastHit[] hits = Physics.RaycastAll(ray, rayDistance, interactionLayers, QueryTriggerInteraction.Collide);
+            bool found = false;
+            float closestDistance = float.MaxValue;
+            for (int i = 0; i < hits.Length; i++)
+            {
+                Collider candidate = hits[i].collider;
+                if (candidate.isTrigger && candidate.GetComponentInParent<ProductInteractable>() != null)
+                {
+                    continue;
+                }
+
+                if (hits[i].distance < closestDistance)
+                {
+                    hit = hits[i];
+                    closestDistance = hit.distance;
+                    found = true;
+                }
+            }
 
             if (!found)
             {

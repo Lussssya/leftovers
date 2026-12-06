@@ -5,7 +5,7 @@ namespace Leftovers
     public class ProductInteractable : MonoBehaviour
     {
         [SerializeField] string displayName = "Product";
-        [SerializeField] float hoverPadding = 0.15f;
+        [SerializeField] float hoverPadding = 0.20f;
         [SerializeField] BoxCollider hoverArea;
 
         [SerializeField] Transform[] spawnSurfaces;
@@ -141,6 +141,11 @@ namespace Leftovers
 
         public Vector3 GetTargetPoint()
         {
+            return GetTargetBounds().center;
+        }
+
+        public Bounds GetTargetBounds()
+        {
             if (productColliders == null)
             {
                 productColliders = GetComponentsInChildren<Collider>();
@@ -168,12 +173,7 @@ namespace Leftovers
                 }
             }
 
-            if (foundCollider)
-            {
-                return productBounds.center;
-            }
-
-            return transform.position;
+            return productBounds;
         }
 
         public bool IsHoverArea(Collider candidate)

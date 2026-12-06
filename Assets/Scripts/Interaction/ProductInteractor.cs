@@ -36,6 +36,15 @@ namespace Leftovers
         public ProductInteractable TargetedProduct { get; private set; }
         public ProductInteractable HeldProduct { get; private set; }
 
+        public bool HasProductInteractionPriority
+        {
+            get
+            {
+                return isActiveAndEnabled && (HeldProduct != null || TargetedProduct != null
+                    || productInteractionFrame == Time.frameCount);
+            }
+        }
+
         public bool HasAssemblyTable
         {
             get
@@ -45,6 +54,7 @@ namespace Leftovers
         }
 
         float lastTargetedTime;
+        int productInteractionFrame = -1;
         MouseDoorInteractor doors;
         MouseCabinetInteractor cabinets;
         MouseFoodInteractor food;
@@ -106,6 +116,7 @@ namespace Leftovers
                 if (handleInputDirectly &&
                     (Input.GetKeyDown(KeyCode.E) || Input.GetMouseButtonDown(0)))
                 {
+                    productInteractionFrame = Time.frameCount;
                     InteractWithHeldProduct();
                 }
 
@@ -129,6 +140,7 @@ namespace Leftovers
         {
             if (HeldProduct != null)
             {
+                productInteractionFrame = Time.frameCount;
                 InteractWithHeldProduct();
                 return true;
             }
@@ -168,6 +180,7 @@ namespace Leftovers
             }
 
             ProductInteractable selectedProduct = TargetedProduct;
+            productInteractionFrame = Time.frameCount;
             if (holdPoint == null)
             {
                 return;
@@ -201,7 +214,13 @@ namespace Leftovers
         {
             if (UsesCenterAim())
             {
-                ProductInteractable centerProduct = FindExactCenterTarget();
+                Vector2 center = interactionCamera.pixelRect.center;
+                ProductInteractable centerProduct = FindMouseHoverTargetAt(center);
+                if (centerProduct == null)
+                {
+                    centerProduct = FindExactCenterTarget();
+                }
+
                 if (centerProduct == null)
                 {
                     ClearTarget();
@@ -539,7 +558,33 @@ namespace Leftovers
 
         bool HasLineOfSight(ProductInteractable product)
         {
-            Vector3 targetPoint = product.GetTargetPoint();
+            Bounds bounds = product.GetTargetBounds();
+            if (HasLineOfSightToPoint(product, bounds.center))
+            {
+                return true;
+            }
+
+            Vector3 extents = bounds.extents * 0.8f;
+            for (int x = -1; x <= 1; x += 2)
+            {
+                for (int y = -1; y <= 1; y += 2)
+                {
+                    for (int z = -1; z <= 1; z += 2)
+                    {
+                        Vector3 point = bounds.center + Vector3.Scale(extents, new Vector3(x, y, z));
+                        if (HasLineOfSightToPoint(product, point))
+                        {
+                            return true;
+                        }
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        bool HasLineOfSightToPoint(ProductInteractable product, Vector3 targetPoint)
+        {
             Vector3 targetDirection = targetPoint - interactionCamera.transform.position;
             float targetDistance = targetDirection.magnitude;
             if (targetDistance <= 0f || targetDistance > raycastMaxDistance)
