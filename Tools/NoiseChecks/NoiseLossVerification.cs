@@ -107,8 +107,17 @@ public class NoiseLossVerification : MonoBehaviour
             "Noise below the limit still recovers.");
 
         Call(door, "Emit", DoorSoundKind.Slam, 30f);
+        Call(result, "LateUpdate");
+        Require(!noise.LimitReached && !result.Finished && Mathf.Approximately(noise.NormalizedNoise, 0.92f),
+            "The first hard slam raises the bar to 92% and gives the player a warning.");
+
+        noise.AddNoise(100f);
+        Require(!noise.LimitReached && noise.NormalizedNoise < 1f,
+            "Extra noise during the first slam warning cannot fill the bar.");
+
+        Call(door, "Emit", DoorSoundKind.Slam, 30f);
         Require(noise.LimitReached && noise.NormalizedNoise == 1f,
-            "One hard door slam fills the bar and reaches the loss limit.");
+            "The second hard slam fills the bar and reaches the loss limit.");
         Call(noise, "UpdateNoise", 1f);
         Require(noise.NormalizedNoise == 1f,
             "The limit stays reached even if the door event arrives between frames.");

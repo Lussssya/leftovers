@@ -16,6 +16,9 @@ namespace Leftovers
 
     public class KitchenNoise : MonoBehaviour
     {
+        const float FirstSlamWarningLevel = 0.92f;
+        const float FirstSlamWarningSeconds = 1.25f;
+
         [SerializeField] Transform player;
         [SerializeField] AudioSource snoringSource;
         [SerializeField] AudioSource[] kitchenSounds;
@@ -41,6 +44,8 @@ namespace Leftovers
         Vector3 previousPlayerPosition;
         float noise;
         float breathingTime;
+        float firstSlamWarningUntil;
+        bool hasSlammedDoor;
         bool snoringPaused;
 
         public bool LimitReached { get; private set; }
@@ -215,13 +220,28 @@ namespace Leftovers
 
         void OnDoorSound(FridgeDoor door, DoorSoundKind kind, float amount)
         {
-            if (kind == DoorSoundKind.Slam)
+            if (kind != DoorSoundKind.Slam)
             {
-                AddNoise(Mathf.Max(1f, maximumNoise), GetDoorSlamCause(door));
+                AddNoise(amount);
                 return;
             }
 
-            AddNoise(amount);
+            if (!isActiveAndEnabled || Time.timeScale == 0f || LimitReached)
+            {
+                return;
+            }
+
+            float noiseLimit = Mathf.Max(1f, maximumNoise);
+            if (hasSlammedDoor)
+            {
+                firstSlamWarningUntil = 0f;
+                AddNoise(noiseLimit, GetDoorSlamCause(door));
+                return;
+            }
+
+            hasSlammedDoor = true;
+            firstSlamWarningUntil = Time.time + FirstSlamWarningSeconds;
+            noise = Mathf.Max(noise, noiseLimit * FirstSlamWarningLevel);
         }
 
         public void AddItemDropNoise()
@@ -241,7 +261,13 @@ namespace Leftovers
                 return;
             }
 
-            noise = Mathf.Clamp(noise + amount, 0f, Mathf.Max(1f, maximumNoise));
+            float noiseLimit = Mathf.Max(1f, maximumNoise);
+            if (Time.time < firstSlamWarningUntil)
+            {
+                noiseLimit = Mathf.Max(noise, noiseLimit * FirstSlamWarningLevel);
+            }
+
+            noise = Mathf.Clamp(noise + amount, 0f, noiseLimit);
             if (NormalizedNoise >= 1f)
             {
                 LossCause = cause;
