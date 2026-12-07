@@ -20982,6 +20982,7 @@ MonoBehaviour:
   kitchenHud: {fileID: 1471790029}
   todoList: {fileID: 1997496773}
   finishedSandwich: {fileID: 1336947255}
+  knifeMesh: {fileID: 4300000, guid: 93e6460a696f5e25ac77280bb0ba9e2e, type: 2}
   assemblySurface: {fileID: 191949908}
 --- !u!114 &840251486
 MonoBehaviour:

@@ -28,8 +28,47 @@ namespace Leftovers
             }
         }
 
+        bool AtPrepStation()
+        {
+            return sandwichAssembly != null && sandwichAssembly.IsPreparing &&
+                sandwichAssembly.IsInRange(GetInteractionOriginPosition());
+        }
+
+        RaycastHit PrepTarget()
+        {
+            Vector3 pointer = Input.mousePosition;
+            if (UsesCenterAim()) pointer = interactionCamera.pixelRect.center;
+            RaycastHit hit;
+            Physics.Raycast(interactionCamera.ScreenPointToRay(pointer), out hit,
+                raycastMaxDistance, interactionLayers, QueryTriggerInteraction.Ignore);
+            return hit;
+        }
+
+        public string PrepControl()
+        {
+            if (!AtPrepStation()) return null;
+            return sandwichAssembly.ActionPrompt(HeldProduct, PrepTarget());
+        }
+
+        public string PrepHint()
+        {
+            if (!AtPrepStation()) return null;
+            return sandwichAssembly.Hint();
+        }
+
         void InteractWithHeldProduct()
         {
+            bool release;
+            if (AtPrepStation() && sandwichAssembly.TryUse(HeldProduct, PrepTarget(), out release))
+            {
+                if (release)
+                {
+                    HeldProduct = null;
+                    ClearTarget();
+                    PlayItemSound(placeClip);
+                }
+                return;
+            }
             if (!TryPlaceHeldProduct())
             {
                 DropHeldProduct();

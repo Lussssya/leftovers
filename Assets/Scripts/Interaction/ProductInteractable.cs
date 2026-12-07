@@ -183,7 +183,7 @@ namespace Leftovers
 
         public void PickUp(Transform holdPoint)
         {
-            if (IsHeld || holdPoint == null)
+            if (!isActiveAndEnabled || IsHeld || holdPoint == null)
             {
                 return;
             }
@@ -264,26 +264,46 @@ namespace Leftovers
             return true;
         }
 
-        public bool PlaceInSandwich(AssemblyTable table, Transform layerPoint)
+        public void NamePiece(string pieceName)
         {
-            if (IsHeld || table == null || placedTable != table ||
-                layerPoint == null)
-            {
-                return false;
-            }
+            displayName = pieceName;
+        }
 
+        public bool IsOnTable(AssemblyTable table)
+        {
+            return table != null && placedTable == table;
+        }
+
+        public void UseForRecipe()
+        {
+            if (placedTable != null) placedTable.ReleaseProduct(this);
+            placedTable = null;
+            IsHeld = false;
+            gameObject.SetActive(false);
+            transform.SetParent(null, true);
+        }
+
+        public void AttachToLayer(Transform layer)
+        {
             DisableProductColliders();
-            KeepRigidbodyFixed();
-            if (productRigidbody != null)
-            {
-                productRigidbody.detectCollisions = false;
-            }
-
-            transform.SetParent(layerPoint, false);
+            if (productRigidbody != null) Destroy(productRigidbody);
+            IsHeld = false;
+            transform.SetParent(layer, false);
             transform.localPosition = Vector3.zero;
             transform.localRotation = Quaternion.identity;
-            placedTable = null;
-            return true;
+            transform.localScale = Vector3.one;
+            enabled = false;
+        }
+
+        public void PutOnCounter(Vector3 surfacePoint, Quaternion rotation)
+        {
+            transform.SetParent(null, true);
+            transform.SetPositionAndRotation(surfacePoint, rotation);
+            Renderer model = GetComponent<Renderer>();
+            transform.position += Vector3.up * (surfacePoint.y - model.bounds.min.y);
+            RestoreColliders();
+            KeepRigidbodyFixed();
+            IsHeld = false;
         }
 
         void CacheProductComponents()

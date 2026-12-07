@@ -51,6 +51,7 @@ public class FirstPersonController : MonoBehaviour
     float pitch;
     float timer;
     float previousTimeScale = 1f;
+    bool pausedByFocusLoss;
     bool isCrouched;
     bool interacting;
     bool sprinting;
@@ -239,6 +240,7 @@ public class FirstPersonController : MonoBehaviour
 
     public void SetPaused(bool paused)
     {
+        pausedByFocusLoss = false;
         if (paused && !IsPaused) { previousTimeScale = Time.timeScale; Time.timeScale = 0f; }
         if (!paused && IsPaused) Time.timeScale = previousTimeScale;
         IsPaused = paused;
@@ -252,7 +254,15 @@ public class FirstPersonController : MonoBehaviour
 
     void OnApplicationFocus(bool focused)
     {
-        if (!focused) SetPaused(true);
+        if (!focused && !IsPaused && Time.timeScale > 0f)
+        {
+            SetPaused(true);
+            pausedByFocusLoss = true;
+        }
+        else if (focused && pausedByFocusLoss)
+        {
+            SetPaused(false);
+        }
     }
 
     void OnDisable()

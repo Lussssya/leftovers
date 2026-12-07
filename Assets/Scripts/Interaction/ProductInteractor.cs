@@ -145,12 +145,6 @@ namespace Leftovers
                 return true;
             }
 
-            if (TryAdvanceSandwichAssembly())
-            {
-                ClearTarget();
-                return true;
-            }
-
             if (TargetedProduct != null)
             {
                 PickUpTargetedProduct();
@@ -158,18 +152,6 @@ namespace Leftovers
             }
 
             return false;
-        }
-
-        bool TryAdvanceSandwichAssembly()
-        {
-            if (kitchenHud == null || !kitchenHud.RoundCompleted ||
-                sandwichAssembly == null ||
-                !sandwichAssembly.IsInRange(GetInteractionOriginPosition()))
-            {
-                return false;
-            }
-
-            return sandwichAssembly.TryPlaceNext();
         }
 
         void PickUpTargetedProduct()

@@ -72,7 +72,7 @@ namespace Leftovers
             MicrowaveFood food = hit.collider.GetComponentInParent<MicrowaveFood>();
             if (food == null && hit.collider.transform.IsChildOf(microwave.transform))
                 food = microwave.food;
-            if (food == null) return;
+            if (food == null || !food.isActiveAndEnabled) return;
             if (microwave.food == food && !microwave.TakeFood(food))
             {
                 return;

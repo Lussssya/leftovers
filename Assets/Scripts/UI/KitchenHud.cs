@@ -27,6 +27,7 @@ namespace Leftovers
         float feedbackUntil;
 
         public bool RoundCompleted { get; private set; }
+        public event System.Action IngredientsDelivered;
 
         public int RequestedProductCount
         {
@@ -276,7 +277,7 @@ namespace Leftovers
                 string heldControl = productInteractor.CanPlaceHeldProduct
                     ? "[E] Place"
                     : "[E] Drop";
-                DrawProductPrompt(productInteractor.HeldProduct.DisplayName, heldControl);
+                DrawProductPrompt(productInteractor.HeldProduct.DisplayName, productInteractor.PrepControl() ?? heldControl);
             }
             else if (productInteractor.TargetedProduct != null)
             {
@@ -284,7 +285,9 @@ namespace Leftovers
             }
             else
             {
-                DrawMouseInteractionPrompt();
+                string hint = productInteractor.PrepHint();
+                if (hint != null) DrawProductPrompt("Sandwich", hint);
+                else DrawMouseInteractionPrompt();
             }
         }
 
@@ -443,6 +446,7 @@ namespace Leftovers
         [ContextMenu("Complete Request")]
         public void CompleteRequest()
         {
+            if (RoundCompleted) return;
             requestActive = false;
             RoundCompleted = true;
 
@@ -451,6 +455,8 @@ namespace Leftovers
                 todoListUI.CompleteTask(SandwichTask.CollectIngredients);
                 todoListUI.CompleteTask(SandwichTask.DeliverIngredients);
             }
+
+            IngredientsDelivered?.Invoke();
         }
 
         public bool CanPickRequestedProduct(ProductInteractable product)
