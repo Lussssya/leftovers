@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.UIElements;
 
 
 namespace Leftovers
@@ -53,11 +54,17 @@ namespace Leftovers
         MaterialPropertyBlock[] originalColors;
         bool[] rendererWasVisible;
         GUIStyle labelStyle;
-        GUIStyle titleStyle;
         GUIStyle productNameStyle;
         GUIStyle productControlStyle;
         GUIStyle requestStyle;
         GUIStyle fridgeWarningStyle;
+        GUIStyle pauseHintStyle;
+        UIDocument pauseDocument;
+        PanelSettings pausePanelSettings;
+        Texture2D pauseShade;
+        VisualElement pauseRoot;
+        VisualElement pauseMenu;
+        VisualElement optionsPanel;
         bool requestActive = true;
         float fridgeWarningTime;
 
@@ -81,17 +88,27 @@ namespace Leftovers
 
         void Start()
         {
+            KitchenOptions.ApplySavedVolume();
+            if (firstPersonController != null)
+            {
+                firstPersonController.mouseSensitivity =
+                    KitchenOptions.GetSavedSensitivity(firstPersonController.mouseSensitivity);
+            }
+
             UpdateIngredientPrompt();
         }
 
         void LateUpdate()
         {
+            bool paused = IsGamePaused();
+            UpdatePauseMenu(paused);
+
             UpdateFridgeWarningTime();
             UpdateIngredientPrompt();
 
             ProductInteractable nextProduct = null;
             Renderer nextHandle = null;
-            if (!IsGamePaused())
+            if (!paused)
             {
                 if (productInteractor != null)
                 {
@@ -227,11 +244,16 @@ namespace Leftovers
 
         void OnGUI()
         {
-            CreateStyles();
-
             if (IsGamePaused())
             {
-                DrawPauseMenu();
+                return;
+            }
+
+            CreateStyles();
+
+            if (CanPauseGame())
+            {
+                DrawPauseHint();
             }
             if (Time.time < feedbackUntil &&
                 !string.IsNullOrEmpty(feedbackMessage))
@@ -242,11 +264,6 @@ namespace Leftovers
             if (HasFridgeWarning())
             {
                 DrawFridgeWarning();
-            }
-
-            if (IsGamePaused())
-            {
-                return;
             }
 
             if (productInteractor == null)
@@ -331,8 +348,6 @@ namespace Leftovers
             labelStyle = new GUIStyle(GUI.skin.label);
             labelStyle.alignment = TextAnchor.MiddleCenter;
             labelStyle.normal.textColor = Color.white;
-            titleStyle = new GUIStyle(labelStyle);
-            titleStyle.fontSize = 24;
             productNameStyle = new GUIStyle(labelStyle);
             productNameStyle.fontSize = 32;
             productNameStyle.fontStyle = FontStyle.Bold;
@@ -346,6 +361,9 @@ namespace Leftovers
             fridgeWarningStyle = new GUIStyle(requestStyle);
             fridgeWarningStyle.alignment = TextAnchor.MiddleCenter;
             fridgeWarningStyle.normal.textColor = new Color(1f, 0.35f, 0.35f, 1f);
+            pauseHintStyle = new GUIStyle(labelStyle);
+            pauseHintStyle.fontSize = 14;
+            pauseHintStyle.normal.textColor = Color.white;
         }
 
         void UpdateFridgeWarningTime()
@@ -606,35 +624,215 @@ namespace Leftovers
         }
 
 
-        void DrawPauseMenu()
+        void DrawPauseHint()
         {
-            Color previousColor = GUI.color;
-            GUI.color = new Color(0f, 0f, 0f, 0.65f);
-            GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
-            GUI.color = previousColor;
+            Rect bounds = new Rect(Screen.width - 116f, 16f, 100f, 30f);
+            Color background = new Color(0f, 0f, 0f, .65f);
+            GUI.DrawTexture(bounds, Texture2D.whiteTexture, ScaleMode.StretchToFill,
+                true, 0f, background, 0f, 6f);
+            GUI.Label(bounds, "Esc  Pause", pauseHintStyle);
+        }
 
-            float left = Screen.width * 0.5f - 150f;
-            float top = Screen.height * 0.5f - 90f;
-            GUI.Box(new Rect(left, top, 300f, 180f), "");
-            GUI.Label(new Rect(left, top + 20f, 300f, 40f), "Paused", titleStyle);
-            if (GUI.Button(new Rect(left + 40f, top + 80f, 220f, 42f), "Resume"))
+        bool CanPauseGame()
+        {
+            return (viewController != null && viewController.isActiveAndEnabled) ||
+                (firstPersonController != null && firstPersonController.isActiveAndEnabled);
+        }
+
+        void UpdatePauseMenu(bool paused)
+        {
+            if (!paused || !CanPauseGame())
             {
-                if (viewController != null && viewController.isActiveAndEnabled)
-                {
-                    viewController.SetPaused(false);
-                }
-                else if (firstPersonController != null)
-                {
-                    firstPersonController.SetPaused(false);
-                }
+                HidePauseMenu();
+                return;
             }
 
-            GUI.Label(new Rect(left, top + 132f, 300f, 28f), "Press Escape to resume", labelStyle);
+            if (pauseDocument == null)
+            {
+                MakePauseDocument();
+            }
+
+            VisualElement root = pauseDocument.rootVisualElement;
+            if (root == null)
+            {
+                return;
+            }
+
+            if (root != pauseRoot)
+            {
+                MakePauseViews(root);
+            }
+
+            pauseRoot.style.display = DisplayStyle.Flex;
+        }
+
+        void MakePauseDocument()
+        {
+            GameObject pauseObject = new GameObject("Gameplay Pause Menu");
+            pauseObject.transform.SetParent(transform, false);
+            pauseDocument = pauseObject.AddComponent<UIDocument>();
+            pausePanelSettings = Instantiate(Resources.Load<PanelSettings>("CrosshairPanel"));
+            pausePanelSettings.scaleMode = PanelScaleMode.ScaleWithScreenSize;
+            pausePanelSettings.referenceResolution = new Vector2Int(1024, 576);
+            pausePanelSettings.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
+            pausePanelSettings.match = .5f;
+            pauseDocument.panelSettings = pausePanelSettings;
+            pauseDocument.sortingOrder = 300;
+            pauseShade = MakePauseShade();
+        }
+
+        void MakePauseViews(VisualElement root)
+        {
+            pauseRoot = root;
+            root.styleSheets.Add(Resources.Load<StyleSheet>("KitchenPause"));
+            root.AddToClassList("kitchen-pause");
+            root.style.backgroundImage = Background.FromTexture2D(pauseShade);
+            pauseMenu = MakePauseActions();
+            root.Add(pauseMenu);
+            AddPauseOptions(root);
+        }
+
+        Texture2D MakePauseShade()
+        {
+            const int width = 128;
+            Texture2D shade = new Texture2D(width, 1, TextureFormat.RGBA32, false);
+            shade.wrapMode = TextureWrapMode.Clamp;
+            Color32[] colors = new Color32[width];
+            for (int index = 0; index < width; index++)
+            {
+                float position = index / (float)(width - 1);
+                float fade = Mathf.InverseLerp(.1f, .82f, position);
+                byte alpha = (byte)Mathf.RoundToInt(Mathf.SmoothStep(255f, 0f, fade));
+                colors[index] = new Color32(13, 19, 29, alpha);
+            }
+
+            shade.SetPixels32(colors);
+            shade.Apply(false, true);
+            return shade;
+        }
+
+        VisualElement MakePauseActions()
+        {
+            VisualElement actions = new VisualElement();
+            actions.name = "Pause actions";
+            actions.AddToClassList("kitchen-pause__actions");
+
+            Label title = new Label("Paused");
+            title.AddToClassList("kitchen-pause__title");
+            actions.Add(title);
+
+            Button resume = new Button(ResumeGame) { text = "Resume", name = "Resume" };
+            resume.AddToClassList("kitchen-pause__button");
+            resume.AddToClassList("kitchen-pause__resume");
+            Label esc = new Label("Esc");
+            esc.pickingMode = PickingMode.Ignore;
+            esc.AddToClassList("kitchen-pause__key");
+            resume.Add(esc);
+            actions.Add(resume);
+
+            Button options = new Button(OpenOptions) { text = "Options", name = "Pause options" };
+            options.AddToClassList("kitchen-pause__button");
+            actions.Add(options);
+
+            if (gameObject.scene.buildIndex >= 0)
+            {
+                Button restart = new Button(RestartGame) { text = "Restart", name = "Restart" };
+                restart.AddToClassList("kitchen-pause__button");
+                actions.Add(restart);
+            }
+
+            return actions;
+        }
+
+        void AddPauseOptions(VisualElement root)
+        {
+            float sensitivity = 2f;
+            if (firstPersonController != null)
+            {
+                sensitivity = firstPersonController.mouseSensitivity;
+            }
+
+            optionsPanel = KitchenOptions.MakePausePanel(sensitivity, ChangeMouseSensitivity, CloseOptions);
+            root.Add(optionsPanel);
+        }
+
+        void ResumeGame()
+        {
+            if (viewController != null && viewController.isActiveAndEnabled)
+            {
+                viewController.SetPaused(false);
+            }
+            else if (firstPersonController != null && firstPersonController.isActiveAndEnabled)
+            {
+                firstPersonController.SetPaused(false);
+            }
+
+            if (!IsGamePaused())
+            {
+                HidePauseMenu();
+            }
+        }
+
+        void OpenOptions()
+        {
+            pauseMenu.style.display = DisplayStyle.None;
+            optionsPanel.style.display = DisplayStyle.Flex;
+        }
+
+        void RestartGame()
+        {
+            pauseMenu.SetEnabled(false);
+            KitchenGameResult.RestartScene(gameObject.scene);
+        }
+
+        void ChangeMouseSensitivity(float sensitivity)
+        {
+            if (firstPersonController != null)
+            {
+                firstPersonController.mouseSensitivity = sensitivity;
+            }
+        }
+
+        void CloseOptions()
+        {
+            if (optionsPanel != null && optionsPanel.style.display.value == DisplayStyle.Flex)
+            {
+                optionsPanel.style.display = DisplayStyle.None;
+                pauseMenu.style.display = DisplayStyle.Flex;
+                PlayerPrefs.Save();
+            }
+        }
+
+        void HidePauseMenu()
+        {
+            if (pauseRoot != null)
+            {
+                pauseRoot.style.display = DisplayStyle.None;
+            }
+
+            CloseOptions();
         }
 
         void OnDisable()
         {
             ClearHighlight();
+            HidePauseMenu();
+        }
+
+        void OnDestroy()
+        {
+            if (pauseDocument != null)
+            {
+                Destroy(pauseDocument.gameObject);
+            }
+            if (pausePanelSettings != null)
+            {
+                Destroy(pausePanelSettings);
+            }
+            if (pauseShade != null)
+            {
+                Destroy(pauseShade);
+            }
         }
 
         bool IsGamePaused()

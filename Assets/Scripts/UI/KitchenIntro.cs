@@ -81,9 +81,6 @@ namespace Leftovers
         Vector3 menuPosition;
         Quaternion menuRotation;
         bool menuMoving;
-        const string SensitivityPreference = "Leftovers.MouseSensitivity";
-        const float MinimumSensitivity = .5f;
-        const float MaximumSensitivity = 10f;
         float defaultSensitivity = 2f;
         Camera view;
         Microwave microwave;
@@ -150,8 +147,7 @@ namespace Leftovers
             GameObject lowerCabinet = GameObject.Find("Microwave cabinet");
             if (lowerCabinet != null) menuCabinetParts = lowerCabinet.GetComponentsInChildren<CabinetPart>();
             else menuCabinetParts = new CabinetPart[0];
-            if (PlayerPrefs.HasKey("Leftovers.SoundVolume"))
-                AudioListener.volume = PlayerPrefs.GetFloat("Leftovers.SoundVolume");
+            KitchenOptions.ApplySavedVolume();
         }
 
         Bounds GetBounds(GameObject item)
@@ -177,7 +173,7 @@ namespace Leftovers
             menu.style.width = 230;
             root.Add(menu);
             Label caption = new Label("3:00 AM.  ONE LAST BITE.");
-            caption.style.color = new Color(.85f,.83f,.73f);
+            caption.style.color = Color.white;
             caption.style.fontSize = 16; caption.style.marginBottom = 15;
             menu.Add(caption);
             Button play = new Button(Play) { text = "PLAY" };
@@ -188,7 +184,7 @@ namespace Leftovers
             {
                 button.style.height = 46; button.style.marginBottom = 8;
                 button.style.backgroundColor = new Color(.08f,.1f,.12f,.9f);
-                button.style.color = new Color(.95f,.92f,.82f);
+                button.style.color = Color.white;
                 button.style.fontSize = 17;
                 menu.Add(button);
             }
@@ -414,7 +410,7 @@ namespace Leftovers
             if (scene.name != gameplayScene) return;
             foreach (FirstPersonController player in FindObjectsOfType<FirstPersonController>())
             {
-                player.mouseSensitivity = GetMouseSensitivity(player.mouseSensitivity);
+                player.mouseSensitivity = KitchenOptions.GetSavedSensitivity(player.mouseSensitivity);
                 PauseControl(player);
             }
             foreach (MouseDoorInteractor doors in FindObjectsOfType<MouseDoorInteractor>())
@@ -519,7 +515,13 @@ namespace Leftovers
 
         void Update()
         {
-            if (menuMoving || activeBackArrow == null) return;
+            if (menuMoving) return;
+            if (optionsPanel != null && optionsPanel.style.display.value == DisplayStyle.Flex)
+            {
+                if (Input.GetKeyDown(KeyCode.Escape)) ReturnToMenu();
+                return;
+            }
+            if (activeBackArrow == null) return;
             Ray ray = view.ScreenPointToRay(Input.mousePosition);
             RaycastHit hit;
             bool hovered = Physics.Raycast(ray, out hit, 20f) && hit.transform.IsChildOf(activeBackArrow.transform);
@@ -533,55 +535,8 @@ namespace Leftovers
         void MakeMenuViews(VisualElement root)
         {
             MakeBackArrows();
-            optionsPanel = new VisualElement();
-            optionsPanel.name = "Sound and sensitivity";
-            optionsPanel.style.position = Position.Absolute;
-            optionsPanel.style.left = Length.Percent(35);
-            optionsPanel.style.top = Length.Percent(40);
-            optionsPanel.style.width = Length.Percent(30);
-            optionsPanel.style.paddingLeft = 22;
-            optionsPanel.style.paddingRight = 22;
-            optionsPanel.style.paddingTop = 18;
-            optionsPanel.style.paddingBottom = 18;
-            optionsPanel.style.backgroundColor = new Color(.035f, .04f, .045f, .85f);
-            optionsPanel.style.color = Color.white;
-            optionsPanel.Add(new Label("OPTIONS"));
-            Slider volumeSlider = new Slider("Sound", 0f, 1f);
-            volumeSlider.name = "Sound";
-            volumeSlider.SetValueWithoutNotify(PlayerPrefs.GetFloat("Leftovers.SoundVolume", AudioListener.volume));
-            volumeSlider.RegisterValueChangedCallback(ChangeVolume);
-            volumeSlider.labelElement.style.color = Color.white;
-            optionsPanel.Add(volumeSlider);
-            Slider sensitivitySlider = new Slider("Sensitivity", MinimumSensitivity, MaximumSensitivity);
-            sensitivitySlider.name = "Sensitivity";
-            sensitivitySlider.SetValueWithoutNotify(GetMouseSensitivity(defaultSensitivity));
-            sensitivitySlider.RegisterValueChangedCallback(ChangeSensitivity);
-            sensitivitySlider.labelElement.style.color = Color.white;
-            optionsPanel.Add(sensitivitySlider);
-            optionsPanel.style.display = DisplayStyle.None;
+            optionsPanel = KitchenOptions.MakeMenuPanel(defaultSensitivity, ReturnToMenu);
             root.Add(optionsPanel);
-        }
-
-        void ChangeVolume(ChangeEvent<float> change)
-        {
-            AudioListener.volume = change.newValue;
-            PlayerPrefs.SetFloat("Leftovers.SoundVolume", change.newValue);
-        }
-
-        float GetMouseSensitivity(float sceneSensitivity)
-        {
-            float savedSensitivity = PlayerPrefs.GetFloat(SensitivityPreference, sceneSensitivity);
-            if (savedSensitivity < MinimumSensitivity || savedSensitivity > MaximumSensitivity)
-            {
-                return sceneSensitivity;
-            }
-
-            return savedSensitivity;
-        }
-
-        void ChangeSensitivity(ChangeEvent<float> change)
-        {
-            PlayerPrefs.SetFloat(SensitivityPreference, change.newValue);
         }
 
         void OpenOptions()
@@ -638,8 +593,14 @@ namespace Leftovers
             }
             yield return new WaitForSecondsRealtime(menuSettleSeconds);
             foreach (CabinetPart part in parts) part.EndHold(true);
-            if (!help) optionsPanel.style.display = DisplayStyle.Flex;
-            ShowBackArrow(true);
+            if (help)
+            {
+                ShowBackArrow(true);
+            }
+            else
+            {
+                optionsPanel.style.display = DisplayStyle.Flex;
+            }
             menuMoving = false;
         }
 

@@ -20,7 +20,6 @@ namespace Leftovers
         float settled;
         bool ready;
         PanelSettings panel;
-        string gameScene;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void RegisterScenes()
@@ -38,7 +37,6 @@ namespace Leftovers
 
         IEnumerator Start()
         {
-            gameScene = gameObject.scene.name;
             while (FindObjectOfType<KitchenIntro>() != null) yield return null;
             microwaves = FindObjectsOfType<Microwave>();
             foods = FindObjectsOfType<MicrowaveFood>(true);
@@ -188,7 +186,7 @@ namespace Leftovers
             if (Won) heading = "YOU WIN";
             Label title = new Label(heading);
             title.style.fontSize = 54;
-            title.style.color = new Color(.95f, .92f, .82f);
+            title.style.color = Color.white;
             root.Add(title);
             Label detail = new Label(reason);
             detail.style.color = Color.white;
@@ -228,8 +226,13 @@ namespace Leftovers
 
         void Restart()
         {
+            RestartScene(gameObject.scene);
+        }
+
+        internal static void RestartScene(Scene scene)
+        {
             Time.timeScale = 1f;
-            SceneManager.LoadScene(gameScene);
+            SceneManager.LoadScene(scene.buildIndex);
         }
 
         void MainMenu()

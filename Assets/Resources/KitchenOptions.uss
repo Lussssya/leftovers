@@ -1,0 +1,100 @@
+.kitchen-options__title {
+    font-size: 26px;
+    -unity-font-style: bold;
+    color: white;
+    margin: 0 0 8px;
+    padding: 0;
+    flex-shrink: 0;
+}
+
+.kitchen-options__field {
+    padding-right: 5px;
+}
+
+.kitchen-options__slider {
+    margin-left: 0;
+    margin-right: 0;
+}
+
+.kitchen-options__slider .unity-base-field__label {
+    padding-right: 54px;
+    padding-left: 0;
+    margin-left: 0;
+    white-space: normal;
+}
+
+.kitchen-options__value {
+    position: absolute;
+    top: 10px;
+    right: 5px;
+    margin: 0;
+    padding: 0;
+    font-size: 16px;
+    color: white;
+}
+
+.kitchen-options__slider #unity-tracker {
+    top: 50%;
+    translate: 0 -50%;
+    height: 4px;
+    border-width: 0;
+    border-radius: 2px;
+    background-image: none;
+    background-color: rgb(83, 83, 87);
+}
+
+.kitchen-options__slider-fill {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    border-radius: 2px;
+    background-color: white;
+}
+
+.kitchen-options__slider #unity-dragger {
+    top: 50%;
+    translate: 0 -50%;
+    width: 16px;
+    height: 16px;
+    border-width: 1px;
+    border-color: rgb(216, 216, 216);
+    border-radius: 8px;
+    background-image: none;
+    background-color: white;
+}
+
+.kitchen-options__slider #unity-dragger-border {
+    display: none;
+}
+
+.kitchen-options__slider:hover #unity-dragger,
+.kitchen-options__slider:focus #unity-dragger,
+.kitchen-options__slider .unity-base-field__input:focus #unity-dragger {
+    border-width: 2px;
+    border-color: rgb(144, 144, 144);
+}
+
+.kitchen-options__back {
+    height: 38px;
+    flex-shrink: 0;
+    margin: 8px 0 0;
+    border-width: 1px;
+    border-color: rgba(255, 255, 255, 0.45);
+    border-radius: 6px;
+    background-color: transparent;
+    color: white;
+    font-size: 16px;
+}
+
+.kitchen-options__back:hover {
+    background-color: rgb(36, 44, 55);
+}
+
+.kitchen-options__back:focus {
+    border-color: white;
+}
+
+.kitchen-options__back:active {
+    background-color: rgb(29, 29, 29);
+}
