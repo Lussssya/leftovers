@@ -5192,6 +5192,8 @@ MonoBehaviour:
   maximumOpen: 0.42
   moveSpeed: 1.6
   hingedDoor: {fileID: 0}
+  drawerCloseClip: {fileID: 8300000, guid: c93d2d2cf2ea014488c23aec1724ef1e, type: 3}
+  drawerSlamClip: {fileID: 8300000, guid: 414c2e345556e5b44aff743d083f2fb0, type: 3}
 --- !u!1 &2679651547399056400
 GameObject:
   m_ObjectHideFlags: 0

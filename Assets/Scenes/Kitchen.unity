@@ -7169,6 +7169,7 @@ MonoBehaviour:
   - {fileID: 7511910}
   - {fileID: 1808008624}
   - {fileID: 1979118164}
+  fridgeSpot: {fileID: 7511910}
   products:
   - {fileID: 215880381}
   - {fileID: 580538792}

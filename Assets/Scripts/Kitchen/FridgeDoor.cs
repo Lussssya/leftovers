@@ -77,6 +77,7 @@ namespace Leftovers
         bool closeArmed;
         bool initialized;
         bool movingAutomatically;
+        bool gentleToggle;
 
         void Awake()
         {
@@ -120,6 +121,7 @@ namespace Leftovers
             Initialize();
             IsHeld = true;
             movingAutomatically = false;
+            gentleToggle = false;
             targetAngle = Angle;
             velocity = 0f;
             closingSpeed = 0f;
@@ -164,6 +166,12 @@ namespace Leftovers
             }
         }
 
+        public void ToggleGently()
+        {
+            Toggle();
+            gentleToggle = true;
+        }
+
         public void Open()
         {
             MoveToAngle(maximumAngle);
@@ -179,6 +187,7 @@ namespace Leftovers
             Initialize();
             IsHeld = false;
             movingAutomatically = true;
+            gentleToggle = false;
             targetAngle = Mathf.Clamp(angle, 0f, maximumAngle);
             velocity = 0f;
             closingSpeed = 0f;
@@ -235,7 +244,12 @@ namespace Leftovers
             float previousAngle = Angle;
             float impactSpeed;
 
-            if (IsHeld || movingAutomatically)
+            if (movingAutomatically && gentleToggle)
+            {
+                Angle = Mathf.SmoothDamp(Angle, targetAngle, ref velocity, 0.09f, maximumSpeed, deltaTime);
+                impactSpeed = Mathf.Max(0f, -velocity);
+            }
+            else if (IsHeld || movingAutomatically)
             {
                 impactSpeed = MoveHeldDoor(deltaTime);
             }
@@ -351,7 +365,7 @@ namespace Leftovers
                 LastClosingSpeed = impactSpeed;
                 float force = Mathf.Clamp01(impactSpeed / fullImpactSpeed);
 
-                if (impactSpeed >= slamSpeed)
+                if (!gentleToggle && impactSpeed >= slamSpeed)
                 {
                     Play(slamClips, slamVolume * Mathf.Lerp(0.65f, 1f, force));
                     Emit(DoorSoundKind.Slam, slamNoise * Mathf.Lerp(0.65f, 1.35f, force));

@@ -84,6 +84,11 @@ namespace Leftovers
                 return "You slammed a cabinet door and woke someone up.";
             }
 
+            if (kitchenNoise.LossCause == NoiseCause.DrawerSlam)
+            {
+                return "You slammed a drawer and woke someone up.";
+            }
+
             if (kitchenNoise.LossCause == NoiseCause.FridgeDoorSlam)
             {
                 return "You slammed the fridge door and woke someone up.";

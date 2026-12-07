@@ -17,9 +17,11 @@ namespace Leftovers
         CabinetPart heldPart;
         Vector2 dragAxis;
         Vector2 lastPointer;
-        CursorLockMode previousCursorMode;
-        bool previousCursorVisible;
+        Vector2 pendingMovement;
         Vector3 heldLocalPoint;
+        bool dragging;
+        bool movedSinceGrab;
+        ProductInteractor ingredients;
 
         void Awake()
         {
@@ -28,8 +30,6 @@ namespace Leftovers
                 interactionCamera = GetComponent<Camera>();
             }
         }
-
-        ProductInteractor ingredients;
 
         void Start()
         {
@@ -107,75 +107,104 @@ namespace Leftovers
         void GrabPart(CabinetPart part, Vector3 hitPoint, Vector2 pointer)
         {
             heldPart = part;
+            heldLocalPoint = part.transform.InverseTransformPoint(hitPoint);
             lastPointer = pointer;
+            pendingMovement = Vector2.zero;
+            dragging = false;
+            movedSinceGrab = false;
+            dragAxis = GetDragAxis(part);
+        }
 
-            Vector3 localPoint = part.transform.InverseTransformPoint(hitPoint);
-            heldLocalPoint = localPoint;
-            Vector3 closedPoint = part.PointAtOpen(localPoint, 0f);
-            Vector3 openPoint = part.PointAtOpen(localPoint, part.maximumOpen);
-            if (part.hingedDoor != null)
+        Vector2 GetDragAxis(CabinetPart part)
+        {
+            if (part.slidesOut)
             {
-                closedPoint = part.PointAtOpen(localPoint, 10f);
-                openPoint = part.PointAtOpen(localPoint, 90f);
+                return Vector2.down;
             }
-            Vector2 start = interactionCamera.WorldToScreenPoint(closedPoint);
-            Vector2 end = interactionCamera.WorldToScreenPoint(openPoint);
-            Vector2 direction = end - start;
 
+            Vector3 localHandle = heldLocalPoint;
+            Renderer[] pieces = part.GetComponentsInChildren<Renderer>();
+            foreach (Renderer piece in pieces)
+            {
+                if (piece.name == "Door handle")
+                {
+                    localHandle = part.transform.InverseTransformPoint(piece.bounds.center);
+                    break;
+                }
+            }
+
+            float travel = part.OpenTravel;
+            Vector2 start = interactionCamera.WorldToScreenPoint(part.PointAtOpen(localHandle, travel * 0.1f));
+            Vector2 end = interactionCamera.WorldToScreenPoint(part.PointAtOpen(localHandle, travel * 0.85f));
+            Vector2 direction = end - start;
             if (direction.sqrMagnitude > 16f)
             {
-                dragAxis = direction.normalized;
-            }
-            else if (part.slidesOut)
-            {
-                dragAxis = Vector2.down;
-            }
-            else
-            {
-                dragAxis = Vector2.right;
+                return direction.normalized;
             }
 
-            previousCursorMode = Cursor.lockState;
-            previousCursorVisible = Cursor.visible;
-            if (!useCenterAim) { Cursor.lockState = CursorLockMode.Confined; Cursor.visible = true; }
-            part.BeginHold();
+            return Vector2.right * Mathf.Sign(part.openingDirection);
         }
 
         void DragPart()
         {
             Vector3 heldPoint = heldPart.transform.TransformPoint(heldLocalPoint);
-            float distance = DistanceToObject(heldPoint);
-            if (!heldPart.isActiveAndEnabled || !heldPart.IsHeld || distance > reach + 0.5f)
+            if (!heldPart.isActiveAndEnabled || (dragging && !heldPart.IsHeld) ||
+                DistanceToObject(heldPoint) > reach + 0.5f)
             {
                 Release(true);
                 return;
             }
 
+            UpdateDrag(ReadMouseMovement());
             if (!Input.GetMouseButton(0))
             {
                 Release();
-                return;
             }
+        }
 
+        Vector2 ReadMouseMovement()
+        {
             Vector2 pointer = Input.mousePosition;
-            if (useCenterAim) pointer = interactionCamera.pixelRect.center;
-
             Vector2 movement = pointer - lastPointer;
             lastPointer = pointer;
-            if (useCenterAim)
+            if (useCenterAim || Cursor.lockState == CursorLockMode.Locked)
             {
                 movement = new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y")) * 10f;
             }
 
+            return movement;
+        }
+
+        void UpdateDrag(Vector2 movement)
+        {
+            float viewHeight = Mathf.Max(1, interactionCamera.pixelHeight);
             float drag = Vector2.Dot(movement, dragAxis);
-            float amount = drag * heldPart.maximumOpen * 1.5f / Mathf.Max(1, Screen.height);
-            if (heldPart.hingedDoor != null)
+            if (!dragging)
             {
-                amount = drag * 210f / Mathf.Max(1, Screen.height);
+                pendingMovement += movement;
+                float threshold = Mathf.Clamp(viewHeight * 0.005f, 3f, 10f);
+                if (pendingMovement.sqrMagnitude >= threshold * threshold)
+                {
+                    movedSinceGrab = true;
+                }
+
+                drag = Vector2.Dot(pendingMovement, dragAxis);
+                if (Mathf.Abs(drag) < threshold)
+                {
+                    return;
+                }
+
+                heldPart.BeginHold();
+                dragging = true;
             }
+
             float sensitivity = cabinetDragSensitivity;
-            if (heldPart.slidesOut) sensitivity = drawerDragSensitivity;
-            heldPart.DragBy(amount * sensitivity);
+            if (heldPart.slidesOut)
+            {
+                sensitivity = drawerDragSensitivity;
+            }
+
+            heldPart.DragBy(drag * heldPart.OpenTravel * 3f * sensitivity / viewHeight);
         }
 
         float DistanceToObject(Vector3 point)
@@ -196,16 +225,16 @@ namespace Leftovers
                 return;
             }
 
-            heldPart.EndHold(cancelMomentum);
-            heldPart = null;
-            Cursor.lockState = previousCursorMode;
-            Cursor.visible = previousCursorVisible;
-
-            if (!Application.isFocused || !isActiveAndEnabled || !Application.isPlaying || Time.timeScale == 0f)
+            if (dragging)
             {
-                Cursor.lockState = CursorLockMode.None;
-                Cursor.visible = true;
+                heldPart.EndHold(cancelMomentum);
             }
+            else if (!cancelMomentum && !movedSinceGrab)
+            {
+                heldPart.Toggle();
+            }
+
+            heldPart = null;
         }
 
         void OnDisable()

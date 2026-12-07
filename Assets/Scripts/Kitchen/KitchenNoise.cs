@@ -11,7 +11,8 @@ namespace Leftovers
         MicrowaveDoorSlam,
         FridgeBeep,
         MicrowaveBeep,
-        FloorCreak
+        FloorCreak,
+        DrawerSlam
     }
 
     public class KitchenNoise : MonoBehaviour
@@ -226,6 +227,16 @@ namespace Leftovers
                 return;
             }
 
+            AddSlamNoise(GetDoorSlamCause(door));
+        }
+
+        public void AddDrawerSlamNoise()
+        {
+            AddSlamNoise(NoiseCause.DrawerSlam);
+        }
+
+        void AddSlamNoise(NoiseCause cause)
+        {
             if (!isActiveAndEnabled || Time.timeScale == 0f || LimitReached)
             {
                 return;
@@ -235,7 +246,7 @@ namespace Leftovers
             if (hasSlammedDoor)
             {
                 firstSlamWarningUntil = 0f;
-                AddNoise(noiseLimit, GetDoorSlamCause(door));
+                AddNoise(noiseLimit, cause);
                 return;
             }
 

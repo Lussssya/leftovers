@@ -35385,6 +35385,7 @@ MonoBehaviour:
   - {fileID: 546867236}
   - {fileID: 1509374306}
   - {fileID: 1571067467}
+  fridgeSpot: {fileID: 546867236}
   products:
   - {fileID: 300220395}
   - {fileID: 1646835492}

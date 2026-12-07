@@ -9,6 +9,17 @@ namespace Leftovers
         public float maximumOpen = 100f;
         public float moveSpeed = 360f;
         public FridgeDoor hingedDoor;
+        [SerializeField] AudioClip drawerCloseClip;
+        [SerializeField] AudioClip drawerSlamClip;
+
+        public float OpenTravel
+        {
+            get
+            {
+                if (hingedDoor != null) return hingedDoor.MaximumAngle;
+                return maximumOpen;
+            }
+        }
 
         public float OpenAmount
         {
@@ -56,6 +67,12 @@ namespace Leftovers
         float currentOpen;
         float targetOpen;
         bool initialized;
+        bool drawerCloseFeedback;
+        bool drawerWasOpen;
+        bool drawerWillSlam;
+        float drawerVelocity;
+        float drawerClosingSpeed;
+        KitchenNoise kitchenNoise;
 
         void Awake()
         {
@@ -74,6 +91,14 @@ namespace Leftovers
             initialized = true;
         }
 
+        void Start()
+        {
+            if (slidesOut)
+            {
+                kitchenNoise = FindObjectOfType<KitchenNoise>();
+            }
+        }
+
         public void BeginHold()
         {
             if (hingedDoor != null)
@@ -85,6 +110,7 @@ namespace Leftovers
             Initialize();
             isHeld = true;
             targetOpen = currentOpen;
+            ResetDrawerMotion();
         }
 
         public void DragBy(float amount)
@@ -95,10 +121,46 @@ namespace Leftovers
                 return;
             }
 
-            if (IsHeld)
+            if (!isHeld)
             {
-                targetOpen = Mathf.Clamp(targetOpen + amount, 0f, maximumOpen);
+                return;
             }
+
+            float nextOpen = Mathf.Clamp(targetOpen + amount, 0f, maximumOpen);
+            if (slidesOut)
+            {
+                UpdateDrawerImpact(amount, nextOpen);
+            }
+
+            targetOpen = nextOpen;
+        }
+
+        void UpdateDrawerImpact(float amount, float nextOpen)
+        {
+            drawerCloseFeedback = true;
+            if (amount > 0f)
+            {
+                drawerClosingSpeed = 0f;
+            }
+            else if (amount < 0f)
+            {
+                float speed = Mathf.Min(moveSpeed, -amount / Mathf.Max(0.008f, Time.deltaTime));
+                drawerClosingSpeed = Mathf.Max(drawerClosingSpeed, speed);
+            }
+
+            if (nextOpen > 0f)
+            {
+                drawerWillSlam = false;
+            }
+            else if (targetOpen > 0f)
+            {
+                drawerWillSlam = IsFastDrawerClose();
+            }
+        }
+
+        bool IsFastDrawerClose()
+        {
+            return drawerClosingSpeed > moveSpeed * 0.55f;
         }
 
         public void HoldAtOpen(float amount)
@@ -116,19 +178,41 @@ namespace Leftovers
             }
 
             isHeld = false;
+            if (slidesOut && drawerCloseFeedback && !cancelMomentum)
+            {
+                if (targetOpen > 0f && IsFastDrawerClose())
+                {
+                    targetOpen = Mathf.Max(0f, targetOpen - drawerClosingSpeed * 0.11f);
+                    drawerWillSlam = targetOpen == 0f;
+                }
+
+                return;
+            }
+
             targetOpen = currentOpen;
+            ResetDrawerMotion();
+        }
+
+        void ResetDrawerMotion()
+        {
+            drawerVelocity = 0f;
+            drawerClosingSpeed = 0f;
+            drawerWillSlam = false;
+            drawerCloseFeedback = false;
         }
 
         public void Toggle()
         {
             if (hingedDoor != null)
             {
-                hingedDoor.Toggle();
+                hingedDoor.ToggleGently();
                 return;
             }
 
             Initialize();
             isHeld = false;
+            ResetDrawerMotion();
+            drawerCloseFeedback = slidesOut;
             if (IsOpen)
             {
                 targetOpen = 0f;
@@ -148,32 +232,105 @@ namespace Leftovers
 
             Initialize();
 
+            Vector3 position = closedPosition;
+            Quaternion rotation = closedRotation;
             if (slidesOut)
             {
-                Vector3 position = closedPosition + Vector3.forward * amount;
-                return transform.parent.TransformPoint(position + closedRotation * localPoint);
+                position += Vector3.forward * amount;
+            }
+            else
+            {
+                rotation *= Quaternion.AngleAxis(openingDirection * amount, Vector3.up);
             }
 
-            Quaternion rotation = closedRotation * Quaternion.AngleAxis(openingDirection * amount, Vector3.up);
-            return transform.parent.TransformPoint(closedPosition + rotation * localPoint);
+            Vector3 point = position + rotation * Vector3.Scale(localPoint, transform.localScale);
+            if (transform.parent != null)
+            {
+                return transform.parent.TransformPoint(point);
+            }
+
+            return point;
         }
 
         void LateUpdate()
         {
-            if (hingedDoor != null)
+            if (hingedDoor != null || Time.deltaTime <= 0f)
             {
                 return;
             }
 
-            currentOpen = Mathf.MoveTowards(currentOpen, targetOpen, moveSpeed * Time.deltaTime);
-
             if (slidesOut)
             {
-                transform.localPosition = closedPosition + Vector3.forward * currentOpen;
+                MoveDrawer(Time.deltaTime);
+                return;
+            }
+
+            currentOpen = Mathf.MoveTowards(currentOpen, targetOpen, moveSpeed * Time.deltaTime);
+            transform.localRotation = closedRotation * Quaternion.AngleAxis(openingDirection * currentOpen, Vector3.up);
+        }
+
+        void MoveDrawer(float seconds)
+        {
+            drawerClosingSpeed *= Mathf.Exp(-seconds / 0.1f);
+            if (drawerWillSlam)
+            {
+                currentOpen = Mathf.MoveTowards(currentOpen, 0f, moveSpeed * seconds);
+                drawerVelocity = 0f;
+            }
+            else if (drawerCloseFeedback)
+            {
+                currentOpen = Mathf.SmoothDamp(currentOpen, targetOpen, ref drawerVelocity, 0.035f, moveSpeed, seconds);
+                if (Mathf.Abs(currentOpen - targetOpen) <= maximumOpen * 0.001f)
+                {
+                    currentOpen = targetOpen;
+                    drawerVelocity = 0f;
+                }
             }
             else
             {
-                transform.localRotation = closedRotation * Quaternion.AngleAxis(openingDirection * currentOpen, Vector3.up);
+                currentOpen = Mathf.MoveTowards(currentOpen, targetOpen, moveSpeed * seconds);
+            }
+
+            transform.localPosition = closedPosition + Vector3.forward * currentOpen;
+            if (currentOpen >= maximumOpen * 0.02f)
+            {
+                drawerWasOpen = true;
+            }
+            else if (currentOpen == 0f && drawerWasOpen)
+            {
+                drawerWasOpen = false;
+                if (drawerCloseFeedback)
+                {
+                    PlayDrawerClose();
+                }
+            }
+        }
+
+        void PlayDrawerClose()
+        {
+            if (drawerWillSlam)
+            {
+                if (drawerSlamClip != null)
+                {
+                    AudioSource.PlayClipAtPoint(drawerSlamClip, transform.position, 0.8f);
+                }
+
+                if (kitchenNoise != null)
+                {
+                    kitchenNoise.AddDrawerSlamNoise();
+                }
+            }
+            else
+            {
+                if (drawerCloseClip != null)
+                {
+                    AudioSource.PlayClipAtPoint(drawerCloseClip, transform.position, 0.3f);
+                }
+
+                if (kitchenNoise != null)
+                {
+                    kitchenNoise.AddNoise(1.2f);
+                }
             }
         }
 

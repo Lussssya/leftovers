@@ -15,7 +15,7 @@ namespace Leftovers
 
         public static int ChooseLocation(ProductInteractable product, Transform[] locations)
         {
-            string productKey = product.gameObject.scene.path + "/" + product.DisplayName;
+            string productKey = GetProductKey(product);
             string previousLocation;
             lastLocations.TryGetValue(productKey, out previousLocation);
             List<int> choices = new List<int>();
@@ -46,6 +46,23 @@ namespace Leftovers
             int chosenIndex = choices[Random.Range(0, choices.Count)];
             lastLocations[productKey] = GetLocationPath(locations[chosenIndex]);
             return chosenIndex;
+        }
+
+        internal static bool WasLastLocation(ProductInteractable product, Transform location)
+        {
+            string previousLocation;
+            return lastLocations.TryGetValue(GetProductKey(product), out previousLocation) &&
+                previousLocation == GetLocationPath(location);
+        }
+
+        internal static void RememberLocation(ProductInteractable product, Transform location)
+        {
+            lastLocations[GetProductKey(product)] = GetLocationPath(location);
+        }
+
+        static string GetProductKey(ProductInteractable product)
+        {
+            return product.gameObject.scene.path + "/" + product.DisplayName;
         }
 
         static string GetLocationPath(Transform location)

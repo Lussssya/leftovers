@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Leftovers
@@ -6,6 +7,7 @@ namespace Leftovers
     public class ProductHidingSpots : MonoBehaviour
     {
         [SerializeField] ProductHidingSpot[] hidingSpots = new ProductHidingSpot[3];
+        [SerializeField] ProductHidingSpot fridgeSpot;
         [SerializeField] ProductInteractable[] products = new ProductInteractable[0];
 
         Transform[] originalParents;
@@ -36,26 +38,37 @@ namespace Leftovers
                 return;
             }
 
+            int fridgeIndex = Array.IndexOf(hidingSpots, fridgeSpot);
+            if (fridgeSpot == null || !fridgeSpot.isActiveAndEnabled || fridgeIndex < 0)
+            {
+                Debug.LogError("Assign an active fridge shelf as an ingredient hiding spot.", this);
+                return;
+            }
+
+            List<ProductInteractable> roundProducts = FindRequestedProducts(requestedNames);
+            if (roundProducts.Count == 0)
+            {
+                Debug.LogError("No requested ingredient is assigned to the kitchen hiding spots.", this);
+                return;
+            }
+
             placedRoundProducts = true;
+            ProductInteractable fridgeProduct = ChooseFridgeProduct(roundProducts);
+            fridgeSpot.PlaceProduct(fridgeProduct);
+            ProductSpawnHistory.RememberLocation(fridgeProduct, fridgeSpot.transform);
+
             Transform[] locations = new Transform[hidingSpots.Length];
             for (int i = 0; i < hidingSpots.Length; i++)
             {
-                if (hidingSpots[i] != null)
+                if (i != fridgeIndex && hidingSpots[i] != null)
                 {
                     locations[i] = hidingSpots[i].transform;
                 }
             }
 
-            for (int i = 0; i < products.Length; i++)
+            foreach (ProductInteractable product in roundProducts)
             {
-                ProductInteractable product = products[i];
-                if (product == null || !IsRequested(product, requestedNames)) continue;
-
-                if (FindProductIndex(product.DisplayName) != i)
-                {
-                    product.gameObject.SetActive(false);
-                    continue;
-                }
+                if (product == fridgeProduct) continue;
 
                 int spotIndex = ProductSpawnHistory.ChooseLocation(product, locations);
                 if (spotIndex < 0)
@@ -67,6 +80,46 @@ namespace Leftovers
                 hidingSpots[spotIndex].PlaceProduct(product);
                 locations[spotIndex] = null;
             }
+        }
+
+        List<ProductInteractable> FindRequestedProducts(string[] requestedNames)
+        {
+            List<ProductInteractable> requestedProducts = new List<ProductInteractable>();
+            for (int i = 0; i < products.Length; i++)
+            {
+                ProductInteractable product = products[i];
+                if (product == null || !IsRequested(product, requestedNames)) continue;
+
+                if (FindProductIndex(product.DisplayName) == i)
+                {
+                    requestedProducts.Add(product);
+                }
+                else
+                {
+                    product.gameObject.SetActive(false);
+                }
+            }
+
+            return requestedProducts;
+        }
+
+        ProductInteractable ChooseFridgeProduct(List<ProductInteractable> requestedProducts)
+        {
+            List<ProductInteractable> newToFridge = new List<ProductInteractable>();
+            foreach (ProductInteractable product in requestedProducts)
+            {
+                if (!ProductSpawnHistory.WasLastLocation(product, fridgeSpot.transform))
+                {
+                    newToFridge.Add(product);
+                }
+            }
+
+            if (newToFridge.Count > 0)
+            {
+                return newToFridge[UnityEngine.Random.Range(0, newToFridge.Count)];
+            }
+
+            return requestedProducts[UnityEngine.Random.Range(0, requestedProducts.Count)];
         }
 
         public bool CanCollectProduct(ProductInteractable product)

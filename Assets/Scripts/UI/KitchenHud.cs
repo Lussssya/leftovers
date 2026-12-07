@@ -318,7 +318,9 @@ namespace Leftovers
                 if (part != null)
                 {
                     string partName = part.slidesOut ? "Drawer" : "Cabinet";
-                    DrawProductPrompt(partName, "[Hold LMB] Drag");
+                    string control = "Click or drag";
+                    if (part.slidesOut) control = "Click or drag up/down";
+                    DrawProductPrompt(partName, control);
                 }
             }
         }
