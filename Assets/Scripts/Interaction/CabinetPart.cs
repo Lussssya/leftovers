@@ -12,6 +12,8 @@ namespace Leftovers
         [SerializeField] AudioClip drawerCloseClip;
         [SerializeField] AudioClip drawerSlamClip;
 
+        public bool LastDrawerCloseWasSlam { get; private set; }
+
         public float OpenTravel
         {
             get
@@ -195,6 +197,7 @@ namespace Leftovers
 
         void ResetDrawerMotion()
         {
+            LastDrawerCloseWasSlam = false;
             drawerVelocity = 0f;
             drawerClosingSpeed = 0f;
             drawerWillSlam = false;
@@ -308,6 +311,7 @@ namespace Leftovers
 
         void PlayDrawerClose()
         {
+            LastDrawerCloseWasSlam = drawerWillSlam;
             if (drawerWillSlam)
             {
                 if (drawerSlamClip != null)
@@ -329,7 +333,7 @@ namespace Leftovers
 
                 if (kitchenNoise != null)
                 {
-                    kitchenNoise.AddNoise(1.2f);
+                    kitchenNoise.AddDrawerCloseNoise(this);
                 }
             }
         }

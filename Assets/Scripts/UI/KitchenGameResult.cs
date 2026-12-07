@@ -74,6 +74,31 @@ namespace Leftovers
 
         string GetNoiseLossReason()
         {
+            if (kitchenNoise.LossCause == NoiseCause.CabinetOpening)
+            {
+                return "Opening the cabinet woke someone up.";
+            }
+
+            if (kitchenNoise.LossCause == NoiseCause.CabinetCreak)
+            {
+                return "The creaking cabinet woke someone up.";
+            }
+
+            if (kitchenNoise.LossCause == NoiseCause.CabinetClosing)
+            {
+                return "Closing the cabinet woke someone up.";
+            }
+
+            if (kitchenNoise.LossCause == NoiseCause.DrawerSliding)
+            {
+                return "The sliding drawer woke someone up.";
+            }
+
+            if (kitchenNoise.LossCause == NoiseCause.DrawerClosing)
+            {
+                return "Closing the drawer woke someone up.";
+            }
+
             if (kitchenNoise.LossCause == NoiseCause.ProductDropped)
             {
                 return "You dropped a product and woke someone up.";

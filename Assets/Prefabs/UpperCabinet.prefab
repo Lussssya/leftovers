@@ -42,18 +42,18 @@ AudioSource:
   m_Enabled: 1
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
-  m_audioClip: {fileID: 8300000, guid: 0463e79fad3dfdf48a3830231633867e, type: 3}
+  m_audioClip: {fileID: 8300000, guid: 89df469334df34d29b344e02d151edb5, type: 3}
   m_PlayOnAwake: 0
   m_Volume: 0
   m_Pitch: 1
-  Loop: 1
+  Loop: 0
   Mute: 0
   Spatialize: 0
   SpatializePostEffects: 0
   Priority: 128
   DopplerLevel: 0
-  MinDistance: 3
-  MaxDistance: 18
+  MinDistance: 1
+  MaxDistance: 12
   Pan2D: 0
   rolloffMode: 0
   BypassEffects: 0
@@ -11063,18 +11063,18 @@ AudioSource:
   m_Enabled: 1
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
-  m_audioClip: {fileID: 8300000, guid: 0463e79fad3dfdf48a3830231633867e, type: 3}
+  m_audioClip: {fileID: 8300000, guid: 89df469334df34d29b344e02d151edb5, type: 3}
   m_PlayOnAwake: 0
   m_Volume: 0
   m_Pitch: 1
-  Loop: 1
+  Loop: 0
   Mute: 0
   Spatialize: 0
   SpatializePostEffects: 0
   Priority: 128
   DopplerLevel: 0
-  MinDistance: 3
-  MaxDistance: 18
+  MinDistance: 1
+  MaxDistance: 12
   Pan2D: 0
   rolloffMode: 0
   BypassEffects: 0
@@ -11371,6 +11371,7 @@ GameObject:
   - component: {fileID: 178077954699440739}
   - component: {fileID: 5682229735751880491}
   - component: {fileID: 351035183986489713}
+  - component: {fileID: 720020000000000001}
   m_Layer: 0
   m_Name: Left door
   m_TagString: Untagged
@@ -11440,18 +11441,12 @@ MonoBehaviour:
   slamVolume: 1
   slamPuff: {fileID: 1210109200043625736}
   puffSurface: {fileID: 6909471545126034111}
-  oneShotSource: {fileID: 351035183986489713}
-  movementSource: {fileID: 8409372618962737329}
-  openingClips:
-  - {fileID: 8300000, guid: 40a956b106c18784380be03823ab25b6, type: 3}
-  - {fileID: 8300000, guid: f8c24e014e4a0a640b8c212c628f8ee0, type: 3}
-  closingClips:
-  - {fileID: 8300000, guid: c93d2d2cf2ea014488c23aec1724ef1e, type: 3}
-  - {fileID: 8300000, guid: a6ef2bf6deac1b04f8e3aef72a3de165, type: 3}
-  slamClips:
-  - {fileID: 8300000, guid: 414c2e345556e5b44aff743d083f2fb0, type: 3}
-  - {fileID: 8300000, guid: b3662f0df1ae90549be2c6a0640e8818, type: 3}
-  movementLoop: {fileID: 8300000, guid: 0463e79fad3dfdf48a3830231633867e, type: 3}
+  oneShotSource: {fileID: 0}
+  movementSource: {fileID: 0}
+  openingClips: []
+  closingClips: []
+  slamClips: []
+  movementLoop: {fileID: 0}
   movementVolume: 0.1
   noiseEmitted:
     m_PersistentCalls:
@@ -11476,8 +11471,8 @@ AudioSource:
   SpatializePostEffects: 0
   Priority: 128
   DopplerLevel: 0
-  MinDistance: 3
-  MaxDistance: 18
+  MinDistance: 1
+  MaxDistance: 12
   Pan2D: 0
   rolloffMode: 0
   BypassEffects: 0
@@ -11669,6 +11664,7 @@ GameObject:
   - component: {fileID: 7843440427471675096}
   - component: {fileID: 5572946654709505677}
   - component: {fileID: 948862233852924815}
+  - component: {fileID: 720020000000000002}
   m_Layer: 0
   m_Name: Right door
   m_TagString: Untagged
@@ -11738,18 +11734,12 @@ MonoBehaviour:
   slamVolume: 1
   slamPuff: {fileID: 7190271451827086318}
   puffSurface: {fileID: 6505686402434816770}
-  oneShotSource: {fileID: 948862233852924815}
-  movementSource: {fileID: 4869609388017436505}
-  openingClips:
-  - {fileID: 8300000, guid: 40a956b106c18784380be03823ab25b6, type: 3}
-  - {fileID: 8300000, guid: f8c24e014e4a0a640b8c212c628f8ee0, type: 3}
-  closingClips:
-  - {fileID: 8300000, guid: c93d2d2cf2ea014488c23aec1724ef1e, type: 3}
-  - {fileID: 8300000, guid: a6ef2bf6deac1b04f8e3aef72a3de165, type: 3}
-  slamClips:
-  - {fileID: 8300000, guid: 414c2e345556e5b44aff743d083f2fb0, type: 3}
-  - {fileID: 8300000, guid: b3662f0df1ae90549be2c6a0640e8818, type: 3}
-  movementLoop: {fileID: 8300000, guid: 0463e79fad3dfdf48a3830231633867e, type: 3}
+  oneShotSource: {fileID: 0}
+  movementSource: {fileID: 0}
+  openingClips: []
+  closingClips: []
+  slamClips: []
+  movementLoop: {fileID: 0}
   movementVolume: 0.1
   noiseEmitted:
     m_PersistentCalls:
@@ -11774,8 +11764,8 @@ AudioSource:
   SpatializePostEffects: 0
   Priority: 128
   DopplerLevel: 0
-  MinDistance: 3
-  MaxDistance: 18
+  MinDistance: 1
+  MaxDistance: 12
   Pan2D: 0
   rolloffMode: 0
   BypassEffects: 0
@@ -11850,3 +11840,51 @@ AudioSource:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
+--- !u!114 &720020000000000001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7862652715516088392}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a81525aeef414cee94ddc3ea408effb, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  cabinet: {fileID: 178077954699440739}
+  oneShotSource: {fileID: 351035183986489713}
+  movementSource: {fileID: 8409372618962737329}
+  openingClip: {fileID: 8300000, guid: 7cf94dcb60bac49a79daa642fb67c0da, type: 3}
+  closingClip: {fileID: 8300000, guid: 798e8e0c383e6420dbf5df4bd980f232, type: 3}
+  movementClip: {fileID: 8300000, guid: 89df469334df34d29b344e02d151edb5, type: 3}
+  openingVolume: 0.4
+  closingVolume: 0.35
+  movementVolume: 0.1
+  movementGain: 1
+  movementThreshold: 0.002
+  fadeSeconds: 0.06
+--- !u!114 &720020000000000002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8415659960401185498}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a81525aeef414cee94ddc3ea408effb, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  cabinet: {fileID: 7843440427471675096}
+  oneShotSource: {fileID: 948862233852924815}
+  movementSource: {fileID: 4869609388017436505}
+  openingClip: {fileID: 8300000, guid: 7cf94dcb60bac49a79daa642fb67c0da, type: 3}
+  closingClip: {fileID: 8300000, guid: 798e8e0c383e6420dbf5df4bd980f232, type: 3}
+  movementClip: {fileID: 8300000, guid: 89df469334df34d29b344e02d151edb5, type: 3}
+  openingVolume: 0.4
+  closingVolume: 0.35
+  movementVolume: 0.1
+  movementGain: 1
+  movementThreshold: 0.002
+  fadeSeconds: 0.06

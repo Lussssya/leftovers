@@ -11151,6 +11151,42 @@ MonoBehaviour:
   - {fileID: 716275127}
   - {fileID: 892390043}
   - {fileID: 1410706500}
+  - {fileID: 720030000000000001}
+  - {fileID: 720030000000000002}
+  - {fileID: 720030000000000003}
+  - {fileID: 720030000000000004}
+  - {fileID: 720030000000000005}
+  - {fileID: 720030000000000006}
+  - {fileID: 720030000000000007}
+  - {fileID: 720030000000000008}
+  - {fileID: 720030000000000009}
+  - {fileID: 720030000000000010}
+  - {fileID: 720030000000000011}
+  - {fileID: 720030000000000012}
+  - {fileID: 720030000000000013}
+  - {fileID: 720030000000000014}
+  - {fileID: 720030000000000015}
+  - {fileID: 720030000000000016}
+  - {fileID: 720030000000000017}
+  - {fileID: 720030000000000018}
+  - {fileID: 720030000000000019}
+  - {fileID: 720030000000000020}
+  - {fileID: 720030000000000021}
+  - {fileID: 720030000000000022}
+  - {fileID: 720030000000000023}
+  - {fileID: 720030000000000024}
+  - {fileID: 720030000000000025}
+  - {fileID: 720030000000000026}
+  - {fileID: 720030000000000027}
+  - {fileID: 720030000000000028}
+  - {fileID: 720030000000000029}
+  - {fileID: 720030000000000030}
+  - {fileID: 720030000000000031}
+  - {fileID: 720030000000000032}
+  - {fileID: 720030000000000033}
+  - {fileID: 720030000000000034}
+  - {fileID: 720030000000000035}
+  - {fileID: 720030000000000036}
   fridgeNoiseSource: {fileID: 716275127}
   microwaveCookingNoiseSource: {fileID: 847515531}
   microwaveBeepNoiseSource: {fileID: 895368919}
@@ -11166,8 +11202,8 @@ MonoBehaviour:
   movementNoisePerMeter: 4
   soundNoisePerSecond: 24
   soundSensitivity: 2
-  quietSnoringVolume: 0.55
-  loudSnoringVolume: 0.95
+  quietSnoringVolume: 0.37125
+  loudSnoringVolume: 0.64125
   disturbanceStartsAt: 0.25
   disturbedVolumeDip: 0.7
   disturbedPitchChange: 0.12
@@ -19856,7 +19892,7 @@ AudioSource:
   OutputAudioMixerGroup: {fileID: 0}
   m_audioClip: {fileID: 8300000, guid: b50d35a577fe5435f9e2878c4faf3d64, type: 3}
   m_PlayOnAwake: 0
-  m_Volume: 0.55
+  m_Volume: 0.37125
   m_Pitch: 1
   Loop: 1
   Mute: 0
@@ -49427,6 +49463,186 @@ Transform:
 --- !u!4 &1900071013 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 2416884549608295780, guid: e7e07c1ea5b724d9caefdd82d406d74d, type: 3}
+  m_PrefabInstance: {fileID: 765191950}
+  m_PrefabAsset: {fileID: 0}
+--- !u!82 &720030000000000001 stripped
+AudioSource:
+  m_CorrespondingSourceObject: {fileID: 720020000000001103, guid: e7e07c1ea5b724d9caefdd82d406d74d, type: 3}
+  m_PrefabInstance: {fileID: 2056042207}
+  m_PrefabAsset: {fileID: 0}
+--- !u!82 &720030000000000002 stripped
+AudioSource:
+  m_CorrespondingSourceObject: {fileID: 720020000000001104, guid: e7e07c1ea5b724d9caefdd82d406d74d, type: 3}
+  m_PrefabInstance: {fileID: 2056042207}
+  m_PrefabAsset: {fileID: 0}
+--- !u!82 &720030000000000003 stripped
+AudioSource:
+  m_CorrespondingSourceObject: {fileID: 7922922421919074768, guid: e7e07c1ea5b724d9caefdd82d406d74d, type: 3}
+  m_PrefabInstance: {fileID: 2056042207}
+  m_PrefabAsset: {fileID: 0}
+--- !u!82 &720030000000000004 stripped
+AudioSource:
+  m_CorrespondingSourceObject: {fileID: 8319142773196527269, guid: e7e07c1ea5b724d9caefdd82d406d74d, type: 3}
+  m_PrefabInstance: {fileID: 2056042207}
+  m_PrefabAsset: {fileID: 0}
+--- !u!82 &720030000000000005 stripped
+AudioSource:
+  m_CorrespondingSourceObject: {fileID: 7909782379002474539, guid: e7e07c1ea5b724d9caefdd82d406d74d, type: 3}
+  m_PrefabInstance: {fileID: 2056042207}
+  m_PrefabAsset: {fileID: 0}
+--- !u!82 &720030000000000006 stripped
+AudioSource:
+  m_CorrespondingSourceObject: {fileID: 2592028711461475959, guid: e7e07c1ea5b724d9caefdd82d406d74d, type: 3}
+  m_PrefabInstance: {fileID: 2056042207}
+  m_PrefabAsset: {fileID: 0}
+--- !u!82 &720030000000000007 stripped
+AudioSource:
+  m_CorrespondingSourceObject: {fileID: 948862233852924815, guid: df71e4299a15249389f75b95313d9e83, type: 3}
+  m_PrefabInstance: {fileID: 1709835963}
+  m_PrefabAsset: {fileID: 0}
+--- !u!82 &720030000000000008 stripped
+AudioSource:
+  m_CorrespondingSourceObject: {fileID: 4869609388017436505, guid: df71e4299a15249389f75b95313d9e83, type: 3}
+  m_PrefabInstance: {fileID: 1709835963}
+  m_PrefabAsset: {fileID: 0}
+--- !u!82 &720030000000000009 stripped
+AudioSource:
+  m_CorrespondingSourceObject: {fileID: 351035183986489713, guid: df71e4299a15249389f75b95313d9e83, type: 3}
+  m_PrefabInstance: {fileID: 1709835963}
+  m_PrefabAsset: {fileID: 0}
+--- !u!82 &720030000000000010 stripped
+AudioSource:
+  m_CorrespondingSourceObject: {fileID: 8409372618962737329, guid: df71e4299a15249389f75b95313d9e83, type: 3}
+  m_PrefabInstance: {fileID: 1709835963}
+  m_PrefabAsset: {fileID: 0}
+--- !u!82 &720030000000000011 stripped
+AudioSource:
+  m_CorrespondingSourceObject: {fileID: 720020000000001103, guid: e7e07c1ea5b724d9caefdd82d406d74d, type: 3}
+  m_PrefabInstance: {fileID: 1332129366}
+  m_PrefabAsset: {fileID: 0}
+--- !u!82 &720030000000000012 stripped
+AudioSource:
+  m_CorrespondingSourceObject: {fileID: 720020000000001104, guid: e7e07c1ea5b724d9caefdd82d406d74d, type: 3}
+  m_PrefabInstance: {fileID: 1332129366}
+  m_PrefabAsset: {fileID: 0}
+--- !u!82 &720030000000000013 stripped
+AudioSource:
+  m_CorrespondingSourceObject: {fileID: 7922922421919074768, guid: e7e07c1ea5b724d9caefdd82d406d74d, type: 3}
+  m_PrefabInstance: {fileID: 1332129366}
+  m_PrefabAsset: {fileID: 0}
+--- !u!82 &720030000000000014 stripped
+AudioSource:
+  m_CorrespondingSourceObject: {fileID: 8319142773196527269, guid: e7e07c1ea5b724d9caefdd82d406d74d, type: 3}
+  m_PrefabInstance: {fileID: 1332129366}
+  m_PrefabAsset: {fileID: 0}
+--- !u!82 &720030000000000015 stripped
+AudioSource:
+  m_CorrespondingSourceObject: {fileID: 7909782379002474539, guid: e7e07c1ea5b724d9caefdd82d406d74d, type: 3}
+  m_PrefabInstance: {fileID: 1332129366}
+  m_PrefabAsset: {fileID: 0}
+--- !u!82 &720030000000000016 stripped
+AudioSource:
+  m_CorrespondingSourceObject: {fileID: 2592028711461475959, guid: e7e07c1ea5b724d9caefdd82d406d74d, type: 3}
+  m_PrefabInstance: {fileID: 1332129366}
+  m_PrefabAsset: {fileID: 0}
+--- !u!82 &720030000000000017 stripped
+AudioSource:
+  m_CorrespondingSourceObject: {fileID: 720020000000001103, guid: e7e07c1ea5b724d9caefdd82d406d74d, type: 3}
+  m_PrefabInstance: {fileID: 714492265}
+  m_PrefabAsset: {fileID: 0}
+--- !u!82 &720030000000000018 stripped
+AudioSource:
+  m_CorrespondingSourceObject: {fileID: 720020000000001104, guid: e7e07c1ea5b724d9caefdd82d406d74d, type: 3}
+  m_PrefabInstance: {fileID: 714492265}
+  m_PrefabAsset: {fileID: 0}
+--- !u!82 &720030000000000019 stripped
+AudioSource:
+  m_CorrespondingSourceObject: {fileID: 7922922421919074768, guid: e7e07c1ea5b724d9caefdd82d406d74d, type: 3}
+  m_PrefabInstance: {fileID: 714492265}
+  m_PrefabAsset: {fileID: 0}
+--- !u!82 &720030000000000020 stripped
+AudioSource:
+  m_CorrespondingSourceObject: {fileID: 8319142773196527269, guid: e7e07c1ea5b724d9caefdd82d406d74d, type: 3}
+  m_PrefabInstance: {fileID: 714492265}
+  m_PrefabAsset: {fileID: 0}
+--- !u!82 &720030000000000021 stripped
+AudioSource:
+  m_CorrespondingSourceObject: {fileID: 7909782379002474539, guid: e7e07c1ea5b724d9caefdd82d406d74d, type: 3}
+  m_PrefabInstance: {fileID: 714492265}
+  m_PrefabAsset: {fileID: 0}
+--- !u!82 &720030000000000022 stripped
+AudioSource:
+  m_CorrespondingSourceObject: {fileID: 2592028711461475959, guid: e7e07c1ea5b724d9caefdd82d406d74d, type: 3}
+  m_PrefabInstance: {fileID: 714492265}
+  m_PrefabAsset: {fileID: 0}
+--- !u!82 &720030000000000023 stripped
+AudioSource:
+  m_CorrespondingSourceObject: {fileID: 948862233852924815, guid: df71e4299a15249389f75b95313d9e83, type: 3}
+  m_PrefabInstance: {fileID: 1345388046}
+  m_PrefabAsset: {fileID: 0}
+--- !u!82 &720030000000000024 stripped
+AudioSource:
+  m_CorrespondingSourceObject: {fileID: 4869609388017436505, guid: df71e4299a15249389f75b95313d9e83, type: 3}
+  m_PrefabInstance: {fileID: 1345388046}
+  m_PrefabAsset: {fileID: 0}
+--- !u!82 &720030000000000025 stripped
+AudioSource:
+  m_CorrespondingSourceObject: {fileID: 351035183986489713, guid: df71e4299a15249389f75b95313d9e83, type: 3}
+  m_PrefabInstance: {fileID: 1345388046}
+  m_PrefabAsset: {fileID: 0}
+--- !u!82 &720030000000000026 stripped
+AudioSource:
+  m_CorrespondingSourceObject: {fileID: 8409372618962737329, guid: df71e4299a15249389f75b95313d9e83, type: 3}
+  m_PrefabInstance: {fileID: 1345388046}
+  m_PrefabAsset: {fileID: 0}
+--- !u!82 &720030000000000027 stripped
+AudioSource:
+  m_CorrespondingSourceObject: {fileID: 948862233852924815, guid: df71e4299a15249389f75b95313d9e83, type: 3}
+  m_PrefabInstance: {fileID: 204289802}
+  m_PrefabAsset: {fileID: 0}
+--- !u!82 &720030000000000028 stripped
+AudioSource:
+  m_CorrespondingSourceObject: {fileID: 4869609388017436505, guid: df71e4299a15249389f75b95313d9e83, type: 3}
+  m_PrefabInstance: {fileID: 204289802}
+  m_PrefabAsset: {fileID: 0}
+--- !u!82 &720030000000000029 stripped
+AudioSource:
+  m_CorrespondingSourceObject: {fileID: 351035183986489713, guid: df71e4299a15249389f75b95313d9e83, type: 3}
+  m_PrefabInstance: {fileID: 204289802}
+  m_PrefabAsset: {fileID: 0}
+--- !u!82 &720030000000000030 stripped
+AudioSource:
+  m_CorrespondingSourceObject: {fileID: 8409372618962737329, guid: df71e4299a15249389f75b95313d9e83, type: 3}
+  m_PrefabInstance: {fileID: 204289802}
+  m_PrefabAsset: {fileID: 0}
+--- !u!82 &720030000000000031 stripped
+AudioSource:
+  m_CorrespondingSourceObject: {fileID: 720020000000001103, guid: e7e07c1ea5b724d9caefdd82d406d74d, type: 3}
+  m_PrefabInstance: {fileID: 765191950}
+  m_PrefabAsset: {fileID: 0}
+--- !u!82 &720030000000000032 stripped
+AudioSource:
+  m_CorrespondingSourceObject: {fileID: 720020000000001104, guid: e7e07c1ea5b724d9caefdd82d406d74d, type: 3}
+  m_PrefabInstance: {fileID: 765191950}
+  m_PrefabAsset: {fileID: 0}
+--- !u!82 &720030000000000033 stripped
+AudioSource:
+  m_CorrespondingSourceObject: {fileID: 7922922421919074768, guid: e7e07c1ea5b724d9caefdd82d406d74d, type: 3}
+  m_PrefabInstance: {fileID: 765191950}
+  m_PrefabAsset: {fileID: 0}
+--- !u!82 &720030000000000034 stripped
+AudioSource:
+  m_CorrespondingSourceObject: {fileID: 8319142773196527269, guid: e7e07c1ea5b724d9caefdd82d406d74d, type: 3}
+  m_PrefabInstance: {fileID: 765191950}
+  m_PrefabAsset: {fileID: 0}
+--- !u!82 &720030000000000035 stripped
+AudioSource:
+  m_CorrespondingSourceObject: {fileID: 7909782379002474539, guid: e7e07c1ea5b724d9caefdd82d406d74d, type: 3}
+  m_PrefabInstance: {fileID: 765191950}
+  m_PrefabAsset: {fileID: 0}
+--- !u!82 &720030000000000036 stripped
+AudioSource:
+  m_CorrespondingSourceObject: {fileID: 2592028711461475959, guid: e7e07c1ea5b724d9caefdd82d406d74d, type: 3}
   m_PrefabInstance: {fileID: 765191950}
   m_PrefabAsset: {fileID: 0}
 --- !u!1660057539 &9223372036854775807

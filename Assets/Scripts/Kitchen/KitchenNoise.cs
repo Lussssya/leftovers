@@ -12,7 +12,12 @@ namespace Leftovers
         FridgeBeep,
         MicrowaveBeep,
         FloorCreak,
-        DrawerSlam
+        DrawerSlam,
+        CabinetOpening,
+        CabinetCreak,
+        CabinetClosing,
+        DrawerSliding,
+        DrawerClosing
     }
 
     public class KitchenNoise : MonoBehaviour
@@ -145,6 +150,12 @@ namespace Leftovers
                     continue;
                 }
 
+                CabinetAudio cabinetAudio = source.GetComponentInParent<CabinetAudio>();
+                if (cabinetAudio != null && cabinetAudio.IsSlamSound(source))
+                {
+                    continue;
+                }
+
                 if (source.volume > loudness)
                 {
                     loudness = source.volume;
@@ -181,6 +192,12 @@ namespace Leftovers
                         return NoiseCause.FloorCreak;
                     }
                 }
+            }
+
+            CabinetAudio cabinetAudio = source.GetComponentInParent<CabinetAudio>();
+            if (cabinetAudio != null)
+            {
+                return cabinetAudio.GetNoiseCause(source);
             }
 
             return NoiseCause.Unknown;
@@ -223,6 +240,13 @@ namespace Leftovers
         {
             if (kind != DoorSoundKind.Slam)
             {
+                CabinetPart cabinet = door.GetComponent<CabinetPart>();
+                if (cabinet != null && cabinet.hingedDoor == door &&
+                    IsCabinetSoundMeasured(cabinet, kind == DoorSoundKind.Movement))
+                {
+                    return;
+                }
+
                 AddNoise(amount);
                 return;
             }
@@ -233,6 +257,33 @@ namespace Leftovers
         public void AddDrawerSlamNoise()
         {
             AddSlamNoise(NoiseCause.DrawerSlam);
+        }
+
+        public void AddDrawerCloseNoise(CabinetPart cabinet)
+        {
+            if (!IsCabinetSoundMeasured(cabinet, false))
+            {
+                AddNoise(1.2f);
+            }
+        }
+
+        bool IsCabinetSoundMeasured(CabinetPart cabinet, bool movement)
+        {
+            CabinetAudio audio = cabinet.GetComponent<CabinetAudio>();
+            if (audio == null || !audio.isActiveAndEnabled || kitchenSounds == null)
+            {
+                return false;
+            }
+
+            AudioSource source = audio.OneShotSource;
+            if (movement) source = audio.MovementSource;
+            if (source == null) return false;
+            foreach (AudioSource measured in kitchenSounds)
+            {
+                if (measured == source) return true;
+            }
+
+            return false;
         }
 
         void AddSlamNoise(NoiseCause cause)
