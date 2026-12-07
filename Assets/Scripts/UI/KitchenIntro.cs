@@ -87,6 +87,7 @@ namespace Leftovers
         MouseDoorInteractor input;
         VisualElement screen;
         VisualElement menu;
+        MicrowaveDoorHint doorHint;
         VisualElement handleCursor;
         IntroCloudLogo cloudLogo;
         VisualElement logoImage;
@@ -96,6 +97,7 @@ namespace Leftovers
         AudioSource motor;
         AudioSource beep;
         GameObject note;
+        Material noteGlowMaterial;
         List<Behaviour> pausedControls = new List<Behaviour>();
         float gameplayTimeScale;
         bool loadingGameplay;
@@ -189,6 +191,12 @@ namespace Leftovers
                 menu.Add(button);
             }
             MakeMenuViews(root);
+            FridgeDoorHandle handle = microwave.door.GetComponentInChildren<FridgeDoorHandle>();
+            if (handle != null)
+            {
+                doorHint = new MicrowaveDoorHint(view, handle);
+                root.Add(doorHint);
+            }
             screen = new VisualElement();
             screen.style.position = Position.Absolute;
             screen.style.left = 0; screen.style.right = 0; screen.style.top = 0; screen.style.bottom = 0;
@@ -230,6 +238,10 @@ namespace Leftovers
 
         void LateUpdate()
         {
+            if (doorHint != null)
+            {
+                doorHint.Refresh(waiting && input != null && input.Held == null);
+            }
             if (handleCursor == null) return;
             if (!waiting || input == null || input.Held == null)
             {
@@ -288,6 +300,23 @@ namespace Leftovers
             waiting = true;
             menuMoving = false;
             ShowBackArrow(false);
+            StartCoroutine(PulseNoteGlow());
+        }
+
+        IEnumerator PulseNoteGlow()
+        {
+            if (noteGlowMaterial == null) yield break;
+
+            const float fadeSeconds = 1.8f;
+            float startTime = Time.unscaledTime;
+            while (waiting)
+            {
+                float phase = Mathf.PingPong(Time.unscaledTime - startTime, fadeSeconds) / fadeSeconds;
+                float brightness = Mathf.SmoothStep(0f, .85f, phase);
+                noteGlowMaterial.SetColor("_EmissionColor", Color.white * brightness);
+                yield return null;
+            }
+            noteGlowMaterial.SetColor("_EmissionColor", Color.black);
         }
 
         void DoorSound(FridgeDoor door, DoorSoundKind kind, float strength)
@@ -454,12 +483,24 @@ namespace Leftovers
             note.transform.position = new Vector3(bounds.min.x - .012f, bounds.center.y, bounds.center.z);
             note.transform.rotation = Quaternion.LookRotation(Vector3.right);
             note.transform.localScale = new Vector3(paperSize.x, paperSize.y, 1f);
-            Material paper = new Material(Shader.Find("Standard"));
+            Material paper = note.GetComponent<Renderer>().material;
+            Shader labelShader = Resources.Load<Shader>("MicrowaveTutorialLabel");
+            Texture2D letterMask = Resources.Load<Texture2D>("MicrowaveTutorialGlow");
+            if (labelShader != null && letterMask != null)
+            {
+                paper.shader = labelShader;
+                paper.SetTexture("_LetterMask", letterMask);
+                paper.SetColor("_EmissionColor", Color.black);
+                noteGlowMaterial = paper;
+            }
+            else
+            {
+                paper.shader = Shader.Find("Standard");
+            }
             paper.color = paperTint;
             paper.SetFloat("_Glossiness", 0f);
             paper.SetFloat("_Metallic", 0f);
             paper.mainTexture = Resources.Load<Texture2D>("MicrowaveTutorial");
-            note.GetComponent<Renderer>().material = paper;
             Destroy(note.GetComponent<Collider>());
         }
         void MakeBackArrows()
