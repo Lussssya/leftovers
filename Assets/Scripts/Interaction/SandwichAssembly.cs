@@ -64,7 +64,7 @@ namespace Leftovers
             ketchup = HideLayer("Ketchup");
             finishedSandwich.gameObject.SetActive(true);
             Material palette = bottomBread.GetComponent<Renderer>().sharedMaterial;
-            knife = MakePiece("Kitchen knife", knifeMesh, palette, Vector3.one, KnifeRest());
+            knife = MakePiece("Kitchen knife", knifeMesh, palette, Vector3.one * 1.5f, KnifeRest());
             sliceHeight = firstSlice.GetComponent<MeshFilter>().sharedMesh.bounds.size.y * firstSlice.localScale.y;
             ready = true;
         }
