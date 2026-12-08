@@ -4994,6 +4994,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 17be4e7250bb44899c6d02cbb6a8a87b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  cabinetRoot: {fileID: 9159837925502362323}
   slidesOut: 0
   openingDirection: -1
   maximumOpen: 105
@@ -5185,6 +5186,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 17be4e7250bb44899c6d02cbb6a8a87b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  cabinetRoot: {fileID: 9159837925502362323}
   slidesOut: 1
   openingDirection: -1
   maximumOpen: 0.42
@@ -5347,6 +5349,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 17be4e7250bb44899c6d02cbb6a8a87b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  cabinetRoot: {fileID: 9159837925502362323}
   slidesOut: 0
   openingDirection: 1
   maximumOpen: 105

@@ -14,7 +14,17 @@ namespace Leftovers
         public CabinetPart Hovered { get; private set; }
         public CabinetPart Held { get { return heldPart; } }
 
+        public bool IsFollowingDrawer
+        {
+            get { return drawerToFollow != null && drawerToFollow.isActiveAndEnabled; }
+        }
+        public Vector3 DrawerAimPoint
+        {
+            get { return drawerToFollow.transform.TransformPoint(heldLocalPoint); }
+        }
+
         CabinetPart heldPart;
+        CabinetPart drawerToFollow;
         Vector2 dragAxis;
         Vector2 lastPointer;
         Vector2 pendingMovement;
@@ -38,10 +48,8 @@ namespace Leftovers
             cabinetParts = FindObjectsOfType<CabinetPart>();
         }
 
-        void LateUpdate()
+        void Update()
         {
-            Hovered = null;
-
             if (interactionCamera == null)
             {
                 return;
@@ -56,6 +64,22 @@ namespace Leftovers
             if (heldPart != null)
             {
                 DragPart();
+            }
+        }
+
+        void LateUpdate()
+        {
+            Hovered = null;
+
+            if (drawerToFollow != null && heldPart == null &&
+                (!drawerToFollow.isActiveAndEnabled || !drawerToFollow.IsSliding))
+            {
+                StopFollowingDrawer();
+            }
+
+            if (interactionCamera == null || heldPart != null || Time.timeScale == 0f ||
+                Input.GetKeyDown(KeyCode.Escape))
+            {
                 return;
             }
 
@@ -151,6 +175,11 @@ namespace Leftovers
         {
             heldPart = part;
             heldLocalPoint = part.transform.InverseTransformPoint(hitPoint);
+            drawerToFollow = null;
+            if (useCenterAim && part.slidesOut)
+            {
+                drawerToFollow = part;
+            }
             lastPointer = pointer;
             pendingMovement = Vector2.zero;
             dragging = false;
@@ -273,8 +302,18 @@ namespace Leftovers
             return Vector3.Distance(origin, point);
         }
 
+        public void StopFollowingDrawer()
+        {
+            drawerToFollow = null;
+        }
+
         void Release(bool cancelMomentum = false)
         {
+            if (cancelMomentum)
+            {
+                StopFollowingDrawer();
+            }
+
             if (heldPart == null)
             {
                 return;

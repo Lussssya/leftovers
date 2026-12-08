@@ -2,8 +2,20 @@ using UnityEngine;
 
 namespace Leftovers
 {
+    [DefaultExecutionOrder(-60)]
     public class CabinetPart : MonoBehaviour
     {
+        [SerializeField] Transform cabinetRoot;
+        public Transform CabinetRoot
+        {
+            get
+            {
+                if (cabinetRoot != null) return cabinetRoot;
+                if (transform.parent != null) return transform.parent;
+                return transform;
+            }
+        }
+
         public bool slidesOut;
         public float openingDirection = -1f;
         public float maximumOpen = 100f;
@@ -30,6 +42,11 @@ namespace Leftovers
                 if (hingedDoor != null) return hingedDoor.Angle;
                 return currentOpen;
             }
+        }
+
+        public bool IsSliding
+        {
+            get { return slidesOut && currentOpen != targetOpen; }
         }
 
         public bool IsHeld

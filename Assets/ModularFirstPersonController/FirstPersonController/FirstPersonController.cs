@@ -104,14 +104,9 @@ public class FirstPersonController : MonoBehaviour
         UnityEngine.Cursor.visible = false;
 
         bool holdingDrawer = cabinets != null && cabinets.Held != null && cabinets.Held.slidesOut;
-        if (cameraCanMove && !skipLook && !holdingDrawer)
+        if (cameraCanMove && !skipLook && !holdingDrawer && (doors == null || !doors.HoldingMicrowave))
         {
-            float vertical = Input.GetAxisRaw("Mouse Y");
-            if (invertCamera) vertical = -vertical;
-            pitch = Mathf.Clamp(pitch - vertical * mouseSensitivity, -maxLookAngle, maxLookAngle);
-            float horizontal = Input.GetAxisRaw("Mouse X");
-            transform.Rotate(0f, horizontal * mouseSensitivity, 0f);
-            playerCamera.transform.localRotation = Quaternion.Euler(pitch,0f,0f);
+            ApplyMouseLook(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y"));
         }
 
         skipLook = false;
@@ -132,6 +127,24 @@ public class FirstPersonController : MonoBehaviour
         }
         if (!interacting) SetCrouched(crouch);
         if (enableJump && !interacting && Input.GetKeyDown(jumpKey)) jumpRequested = true;
+    }
+
+    void ApplyMouseLook(float horizontal, float vertical)
+    {
+        if (cabinets != null && cabinets.IsFollowingDrawer)
+        {
+            if (horizontal == 0f && vertical == 0f)
+            {
+                return;
+            }
+
+            cabinets.StopFollowingDrawer();
+        }
+
+        if (invertCamera) vertical = -vertical;
+        pitch = Mathf.Clamp(pitch - vertical * mouseSensitivity, -maxLookAngle, maxLookAngle);
+        transform.Rotate(0f, horizontal * mouseSensitivity, 0f);
+        playerCamera.transform.localRotation = Quaternion.Euler(pitch, 0f, 0f);
     }
 
     void FixedUpdate()
@@ -192,6 +205,33 @@ public class FirstPersonController : MonoBehaviour
         }
         else timer = 0f;
         joint.localPosition = Vector3.Lerp(joint.localPosition,position,1f-Mathf.Exp(-14f*Time.deltaTime));
+
+        if (cameraCanMove && cabinets != null && cabinets.IsFollowingDrawer)
+        {
+            AimAtDrawer(cabinets.DrawerAimPoint);
+        }
+    }
+
+    void AimAtDrawer(Vector3 point)
+    {
+        Transform view = playerCamera.transform;
+        Vector3 direction = point - view.position;
+        if (direction.sqrMagnitude < 0.000001f)
+        {
+            return;
+        }
+
+        float horizontalDistance = new Vector2(direction.x, direction.z).magnitude;
+        if (horizontalDistance > 0.001f)
+        {
+            float yaw = Mathf.Atan2(direction.x, direction.z) * Mathf.Rad2Deg;
+            float yawChange = Mathf.DeltaAngle(view.eulerAngles.y, yaw);
+            transform.Rotate(0f, yawChange, 0f, Space.World);
+        }
+
+        float targetPitch = -Mathf.Atan2(direction.y, horizontalDistance) * Mathf.Rad2Deg;
+        pitch = Mathf.Clamp(targetPitch, -maxLookAngle, maxLookAngle);
+        view.localRotation = Quaternion.Euler(pitch, 0f, 0f);
     }
 
     void OnGUI()

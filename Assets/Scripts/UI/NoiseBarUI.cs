@@ -6,7 +6,6 @@ namespace Leftovers
 {
     public class NoiseBarUI : MonoBehaviour
     {
-        const float LoudThreshold = 0.7f;
         const float WarningFadeSeconds = 0.3f;
         const float WarningPulseSeconds = 3.2f;
 
@@ -45,7 +44,7 @@ namespace Leftovers
         void UpdateWarning(float seconds)
         {
             float targetVisibility = 0f;
-            if (kitchenNoise.isActiveAndEnabled && displayedNoise >= LoudThreshold)
+            if (kitchenNoise.isActiveAndEnabled && displayedNoise >= KitchenNoise.LoudThreshold)
             {
                 targetVisibility = 1f;
             }
@@ -99,7 +98,7 @@ namespace Leftovers
                 CreateWarningOverlay();
             }
 
-            float intensity = Mathf.InverseLerp(LoudThreshold, 1f, displayedNoise);
+            float intensity = Mathf.InverseLerp(KitchenNoise.LoudThreshold, 1f, displayedNoise);
             float baseOpacity = Mathf.Lerp(0.12f, 0.91f, intensity);
             float pulseDepth = Mathf.Lerp(0.08f, 0.26f, intensity);
             float pulseAngle = warningPulseTime / WarningPulseSeconds * 2f * Mathf.PI;
@@ -203,12 +202,12 @@ namespace Leftovers
         {
             Color fillColor = new Color32(165, 188, 123, 255);
             string level = "Quiet";
-            if (displayedNoise >= LoudThreshold)
+            if (displayedNoise >= KitchenNoise.LoudThreshold)
             {
                 fillColor = new Color32(222, 139, 119, 255);
                 level = "Loud";
             }
-            else if (displayedNoise >= 0.3f)
+            else if (displayedNoise >= KitchenNoise.QuietThreshold)
             {
                 fillColor = new Color32(225, 185, 117, 255);
                 level = "Noticeable";

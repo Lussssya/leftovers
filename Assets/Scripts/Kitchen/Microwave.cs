@@ -308,10 +308,9 @@ namespace Leftovers
             SetupSteamFlow(food.steam);
             item.StopCooling();
             food.Place();
-            food.transform.SetParent(turntable, false);
+            food.transform.SetParent(turntable, true);
             food.transform.localPosition = new Vector3(0f, 0.002f, 0f);
             food.transform.localRotation = Quaternion.identity;
-            food.transform.localScale = Vector3.one;
             IsFinished = food.IsCooked;
             RemainingSeconds = Mathf.Max(0f, cookingSeconds - food.heatedSeconds);
             return true;

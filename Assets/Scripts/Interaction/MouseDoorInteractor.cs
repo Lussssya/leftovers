@@ -15,12 +15,16 @@ namespace Leftovers
         public LayerMask interactionLayers = ~0;
         public FridgeDoorHandle Hovered { get; private set; }
         public FridgeDoorHandle Held { get; private set; }
+        public bool HoldingMicrowave { get { return Held != null && usingMicrowaveControls; } }
         public Vector2 DragAxis { get; private set; } = Vector2.right;
         public Camera InteractionCamera { get { return interactionCamera; } }
 
         Vector2 lastPointer;
+        Vector2 pendingMovement;
         Vector3 hoverPoint;
         Vector3 heldLocalPoint;
+        bool usingMicrowaveControls;
+        bool dragging;
 
         void Awake()
         {
@@ -131,7 +135,10 @@ namespace Leftovers
         {
             Held = Hovered;
             lastPointer = pointer;
+            pendingMovement = Vector2.zero;
             FridgeDoor door = Held.Door;
+            usingMicrowaveControls = !followHandleArc && door.GetComponentInParent<Microwave>() != null;
+            dragging = !usingMicrowaveControls;
             heldLocalPoint = door.transform.InverseTransformPoint(hoverPoint);
             Vector3 localHandle = door.transform.InverseTransformPoint(Held.transform.position);
             Vector2 start = interactionCamera.WorldToScreenPoint(door.PointAtAngle(localHandle, 10f));
@@ -144,13 +151,16 @@ namespace Leftovers
                 DragAxis = direction.normalized;
             }
 
-            door.BeginHold();
+            if (dragging)
+            {
+                door.BeginHold();
+            }
         }
 
         void DragHandle(Vector2 pointer)
         {
             FridgeDoor door = Held.Door;
-            if (door == null || !door.isActiveAndEnabled || !door.IsHeld)
+            if (door == null || !door.isActiveAndEnabled || (dragging && !door.IsHeld))
             {
                 Release(true);
                 return;
@@ -163,7 +173,8 @@ namespace Leftovers
                 return;
             }
 
-            if (!Input.GetMouseButton(0))
+            bool buttonHeld = Input.GetMouseButton(0);
+            if (!buttonHeld && !usingMicrowaveControls)
             {
                 Release(false);
                 return;
@@ -175,16 +186,50 @@ namespace Leftovers
                 return;
             }
 
-            Vector2 movement = pointer - lastPointer;
-            lastPointer = pointer;
-            if (useCenterAim)
+            bool relativeInput = useCenterAim || (usingMicrowaveControls && Cursor.lockState == CursorLockMode.Locked);
+            Vector2 movement = ReadMouseMovement(pointer, relativeInput);
+            UpdateDrag(door, movement);
+            if (!buttonHeld)
             {
-                movement = new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y")) * 10f;
+                Release(false);
+            }
+        }
+
+        void UpdateDrag(FridgeDoor door, Vector2 movement)
+        {
+            float viewHeight = Mathf.Max(1, interactionCamera.pixelHeight);
+            if (!dragging)
+            {
+                pendingMovement += movement;
+                float threshold = Mathf.Clamp(viewHeight * 0.004f, 3f, 8f);
+                if (pendingMovement.sqrMagnitude < threshold * threshold)
+                {
+                    return;
+                }
+
+                dragging = true;
+                door.BeginHold(0.025f);
+                movement = pendingMovement;
             }
 
             float drag = Vector2.Dot(movement, DragAxis);
             float degrees = drag * degreesPerScreenHeight / Mathf.Max(1, Screen.height);
+            if (usingMicrowaveControls)
+            {
+                degrees = drag * degreesPerScreenHeight * 2f / viewHeight;
+            }
             door.DragBy(degrees);
+        }
+
+        Vector2 ReadMouseMovement(Vector2 pointer, bool relativeInput)
+        {
+            Vector2 movement = pointer - lastPointer;
+            lastPointer = pointer;
+            if (relativeInput)
+            {
+                movement = new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y")) * 10f;
+            }
+            return movement;
         }
 
         float FindPointerAngle(FridgeDoor door, Vector2 pointer)
@@ -218,16 +263,32 @@ namespace Leftovers
 
         void Release(bool cancelMomentum)
         {
+            FridgeDoor door = null;
             if (Held != null)
             {
-                if (Held.Door != null)
-                {
-                    Held.Door.EndHold(cancelMomentum);
-                }
+                door = Held.Door;
             }
 
             Held = null;
             Hovered = null;
+            if (door == null || !door.isActiveAndEnabled)
+            {
+                return;
+            }
+
+            if (dragging)
+            {
+                float closeAssistAngle = 0f;
+                if (usingMicrowaveControls)
+                {
+                    closeAssistAngle = 12f;
+                }
+                door.EndHold(cancelMomentum, closeAssistAngle);
+            }
+            else if (!cancelMomentum)
+            {
+                door.ToggleGently(0.8f);
+            }
         }
 
         void OnDisable()

@@ -13,7 +13,9 @@ namespace Leftovers
             "Toast",
             "Cheese",
             "Tomato",
-            "Ketchup"
+            "Ketchup",
+            "Kitchen knife",
+            "Plate"
         };
 
         int currentRequestIndex = 0;
@@ -314,9 +316,13 @@ namespace Leftovers
 
                 if (handle != null && handle.Door != null)
                 {
-                    DrawProductPrompt(
-                        GetDoorName(handle.Door),
-                        "[Hold LMB] Drag");
+                    string doorName = GetDoorName(handle.Door);
+                    string control = "[Hold LMB] Drag";
+                    if (doorName == "Microwave")
+                    {
+                        control = "Click or drag";
+                    }
+                    DrawProductPrompt(doorName, control);
                     return;
                 }
             }
@@ -487,7 +493,7 @@ namespace Leftovers
                 return true;
             }
 
-            ShowFeedback("You selected a different ingredient.");
+            ShowFeedback("Check the list for the next item.");
             Debug.Log("Wrong product: " + product.DisplayName);
             return false;
         }

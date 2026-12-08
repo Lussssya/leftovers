@@ -51,6 +51,7 @@ namespace Leftovers
         private int lastScreenWidth;
         private float lastCanvasScale;
 
+        SandwichAssembly assembly;
         Microwave microwave;
         MicrowaveFood sandwich;
 
@@ -66,6 +67,12 @@ namespace Leftovers
             microwave = FindObjectOfType<Microwave>();
         }
 
+        public void TrackAssembly(SandwichAssembly station)
+        {
+            assembly = station;
+            RefreshUI();
+        }
+
         public void TrackSandwich(MicrowaveFood food)
         {
             sandwich = food;
@@ -74,6 +81,8 @@ namespace Leftovers
         void LateUpdate()
         {
             UpdateCardLayout();
+            if (card != null && currentTask == (int)SandwichTask.Assemble && assembly != null && assembly.IsPreparing)
+                SetActionText(assembly.Hint());
 
             if (microwave == null || sandwich == null) return;
 
@@ -148,17 +157,29 @@ namespace Leftovers
                     SetActionText($"Bring the {name} to the table");
                 else if (pickedUpIngredient)
                     SetActionText($"Pick up the {name}");
+                else if (name == "plate")
+                    SetActionText("Take a plate from the dish rack");
+                else if (name == "kitchen knife")
+                    SetActionText("Find the knife by the stove");
                 else if (name == "toast")
                     SetActionText("Find the toast in a cabinet");
                 else
                     SetActionText($"Find the {name}");
 
-                cardDetail.text = $"Ingredient {ingredientNumber} of {ingredientCount}";
+                cardDetail.text = $"Item {ingredientNumber} of {ingredientCount}";
                 SetCardIcon(ingredientName);
                 return;
             }
 
-            SetActionText(tasks[currentTask]);
+            if (currentTask == (int)SandwichTask.Assemble && assembly != null && assembly.IsPreparing)
+            {
+                cardDetail.text = tasks[currentTask];
+                SetActionText(assembly.Hint());
+            }
+            else
+            {
+                SetActionText(tasks[currentTask]);
+            }
             SetCardIcon(null);
         }
 

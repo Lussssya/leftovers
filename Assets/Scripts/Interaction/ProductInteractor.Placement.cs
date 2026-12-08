@@ -10,8 +10,18 @@ namespace Leftovers
         {
             get
             {
-                if (HeldProduct == null || assemblyTable == null ||
-                    !assemblyTable.HasSpace || interactionCamera == null)
+                if (HeldProduct == null || assemblyTable == null || interactionCamera == null)
+                {
+                    return false;
+                }
+
+                bool holdingKnife = IsHoldingKnife();
+                if (holdingKnife && IsNearbyPrepPlate(PrepTarget().collider))
+                {
+                    return true;
+                }
+
+                if (!holdingKnife && !assemblyTable.HasSpace)
                 {
                     return false;
                 }
@@ -24,8 +34,19 @@ namespace Leftovers
 
                 Collider dropSurface;
                 FindDropPosition(out dropSurface);
-                return assemblyTable.IsPlacementSurface(dropSurface);
+                return assemblyTable.IsPlacementSurface(dropSurface) ||
+                    (holdingKnife && IsNearbyPrepPlate(dropSurface));
             }
+        }
+
+        bool IsHoldingKnife()
+        {
+            return sandwichAssembly != null && sandwichAssembly.IsKnife(HeldProduct);
+        }
+
+        bool IsNearbyPrepPlate(Collider surface)
+        {
+            return AtPrepStation() && sandwichAssembly.IsPlateSurface(surface);
         }
 
         bool AtPrepStation()
@@ -83,7 +104,11 @@ namespace Leftovers
             }
 
             ProductInteractable product = HeldProduct;
-            if (!assemblyTable.TryPlace(product))
+            if (IsHoldingKnife())
+            {
+                sandwichAssembly.RestKnife();
+            }
+            else if (!assemblyTable.TryPlace(product))
             {
                 return false;
             }

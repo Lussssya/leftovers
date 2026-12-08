@@ -1,0 +1,43 @@
+.kitchen-result {
+    flex-grow: 1;
+    width: 100%;
+    align-items: center;
+    justify-content: center;
+    color: white;
+}
+.result-shade {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    background-color: rgba(10, 11, 19, 0.68);
+}
+.result-symbol { width: 174px; height: 76px; margin-bottom: 8px; overflow: visible; }
+.result-title, .result-detail, .result-score {
+    max-width: 96%;
+    white-space: normal;
+    -unity-text-align: middle-center;
+    margin: 0;
+    padding: 0;
+}
+.result-title { font-size: 60px; -unity-font-definition: url("WinTypography/CrimsonText-Bold.ttf"); color: rgb(250, 250, 250); }
+.result-detail { margin-top: 7px; font-size: 18px; color: rgb(232, 232, 232); }
+.result-score { margin-top: 6px; font-size: 14px; color: rgb(212, 212, 216); }
+.result-actions { margin-top: 22px; flex-direction: row; }
+.result-actions Button {
+    margin: 0 6px;
+    padding: 0 18px;
+    min-width: 122px;
+    height: 40px;
+    font-size: 15px;
+    -unity-font-style: bold;
+    border-radius: 6px;
+    border-width: 1px;
+    border-color: rgb(139, 139, 144);
+    background-color: rgba(50, 50, 50, 0.86);
+    color: white;
+}
+.result-actions Button.result-replay { color: rgb(32, 32, 32); background-color: rgb(245, 245, 245); border-color: white; }
+.result-actions Button:hover, .result-actions Button:focus { background-color: rgb(72, 72, 75); border-color: white; }
+.result-actions Button.result-replay:hover, .result-actions Button.result-replay:focus { color: black; background-color: white; border-color: rgb(170, 170, 175); }

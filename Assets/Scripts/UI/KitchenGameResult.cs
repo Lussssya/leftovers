@@ -69,77 +69,77 @@ namespace Leftovers
             }
             if (served) settled += Time.deltaTime;
             else settled = 0f;
-            if (served && settled >= tableSettleSeconds) EndGame(true, "Midnight snack secured.");
+            if (served && settled >= tableSettleSeconds) EndGame(true, null);
         }
 
         string GetNoiseLossReason()
         {
             if (kitchenNoise.LossCause == NoiseCause.CabinetOpening)
             {
-                return "Opening the cabinet woke someone up.";
+                return "The cabinet made too much noise when you opened it.";
             }
 
             if (kitchenNoise.LossCause == NoiseCause.CabinetCreak)
             {
-                return "The creaking cabinet woke someone up.";
+                return "The cabinet creaked.";
             }
 
             if (kitchenNoise.LossCause == NoiseCause.CabinetClosing)
             {
-                return "Closing the cabinet woke someone up.";
+                return "The cabinet made too much noise when you closed it.";
             }
 
             if (kitchenNoise.LossCause == NoiseCause.DrawerSliding)
             {
-                return "The sliding drawer woke someone up.";
+                return "The drawer made too much noise as it slid.";
             }
 
             if (kitchenNoise.LossCause == NoiseCause.DrawerClosing)
             {
-                return "Closing the drawer woke someone up.";
+                return "The drawer made too much noise when you closed it.";
             }
 
             if (kitchenNoise.LossCause == NoiseCause.ProductDropped)
             {
-                return "You dropped a product and woke someone up.";
+                return "You dropped an item.";
             }
 
             if (kitchenNoise.LossCause == NoiseCause.ShelfDoorSlam)
             {
-                return "You slammed a cabinet door and woke someone up.";
+                return "The cabinet door slammed shut.";
             }
 
             if (kitchenNoise.LossCause == NoiseCause.DrawerSlam)
             {
-                return "You slammed a drawer and woke someone up.";
+                return "The drawer slammed shut.";
             }
 
             if (kitchenNoise.LossCause == NoiseCause.FridgeDoorSlam)
             {
-                return "You slammed the fridge door and woke someone up.";
+                return "The fridge door slammed shut.";
             }
 
             if (kitchenNoise.LossCause == NoiseCause.MicrowaveDoorSlam)
             {
-                return "You slammed the microwave door and woke someone up.";
+                return "The microwave door slammed shut.";
             }
 
             if (kitchenNoise.LossCause == NoiseCause.FridgeBeep)
             {
-                return "The fridge beep woke someone up.";
+                return "The fridge beeped.";
             }
 
             if (kitchenNoise.LossCause == NoiseCause.MicrowaveBeep)
             {
-                return "The microwave beep woke someone up.";
+                return "The microwave beeped.";
             }
 
             if (kitchenNoise.LossCause == NoiseCause.FloorCreak)
             {
-                return "The creaking floor woke someone up.";
+                return "A floorboard creaked.";
             }
 
-            return "Too much noise woke someone up.";
+            return "The kitchen got too loud.";
         }
 
         bool FoodOnTable(MicrowaveFood food)
@@ -174,7 +174,7 @@ namespace Leftovers
             }
 
             if (ready && !Finished && FoodOnTable(food))
-                EndGame(true, "Midnight snack secured.");
+                EndGame(true, null);
         }
 
         void EndGame(bool won, string reason)
@@ -204,54 +204,30 @@ namespace Leftovers
         {
             UIDocument document = gameObject.AddComponent<UIDocument>();
             panel = Instantiate(Resources.Load<PanelSettings>("CrosshairPanel"));
+            panel.scaleMode = PanelScaleMode.ScaleWithScreenSize;
+            panel.referenceResolution = new Vector2Int(1152, 648);
+            panel.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
+            panel.match = .5f;
             document.panelSettings = panel;
             document.sortingOrder = 500;
             VisualElement root = document.rootVisualElement;
             root.style.position = Position.Absolute;
             root.style.left = 0; root.style.right = 0; root.style.top = 0; root.style.bottom = 0;
-            root.style.backgroundColor = new Color(.015f, .02f, .03f, .94f);
-            root.style.justifyContent = Justify.Center;
-            root.style.alignItems = Align.Center;
-            string heading = "YOU LOST";
-            if (Won) heading = "YOU WIN";
-            Label title = new Label(heading);
-            title.style.fontSize = 54;
-            title.style.color = Color.white;
-            root.Add(title);
-            Label detail = new Label(reason);
-            detail.style.color = Color.white;
-            detail.style.fontSize = 20;
-            detail.style.marginBottom = 20;
-            root.Add(detail);
-            if (Won)
-            {
-                int minutes = Mathf.FloorToInt(ElapsedSeconds / 60f);
-                float seconds = ElapsedSeconds - minutes * 60;
-                Label time = new Label("Your time: " + minutes.ToString("00") + ":" + seconds.ToString("00.00"));
-                time.style.color = Color.white;
-                time.style.fontSize = 26;
-                time.style.marginBottom = 24;
-                root.Add(time);
-            }
-            else
-            {
-                Button restart = new Button(Restart) { text = "RESTART", name = "Restart" };
-                StyleButton(restart);
-                root.Add(restart);
-            }
-            Button menu = new Button(MainMenu) { text = "MAIN MENU", name = "MainMenu" };
-            StyleButton(menu);
-            root.Add(menu);
-        }
 
-        void StyleButton(Button button)
-        {
-            button.style.width = 250;
-            button.style.height = 48;
-            button.style.marginTop = 10;
-            button.style.fontSize = 20;
-            button.style.color = Color.white;
-            button.style.backgroundColor = new Color(.1f, .12f, .15f);
+            int minutes = Mathf.FloorToInt(ElapsedSeconds / 60f);
+            float seconds = ElapsedSeconds % 60f;
+            string scoreText = $"Time {minutes:00}:{seconds:00.00}";
+            int stars = 3;
+            if (kitchenNoise != null)
+            {
+                stars = kitchenNoise.StarsForWin;
+                int peakPercent = Mathf.FloorToInt(kitchenNoise.PeakNoise * 100f);
+                scoreText = $"Peak noise {peakPercent}%   ·   " + scoreText;
+            }
+
+            KitchenResultOverlay overlay = new KitchenResultOverlay(Won, stars, reason, scoreText, Restart, MainMenu);
+            root.Add(overlay);
+            StartCoroutine(overlay.Reveal());
         }
 
         void Restart()

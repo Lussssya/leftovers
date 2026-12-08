@@ -5945,12 +5945,14 @@ GameObject:
   - component: {fileID: 245397492}
   - component: {fileID: 245397494}
   - component: {fileID: 245397493}
+  - component: {fileID: 1934289004}
+  - component: {fileID: 1934289003}
   m_Layer: 0
   m_Name: Rack plate.001
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 2147483647
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &245397492
 Transform:
@@ -5960,13 +5962,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 245397491}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0.197}
+  m_LocalRotation: {x: 0.7071068, y: 0, z: 0, w: 0.7071068}
+  m_LocalPosition: {x: 0.47, y: 1.98, z: 0.183}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 856742632}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 90, y: 0, z: 0}
 --- !u!23 &245397493
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -5988,6 +5990,7 @@ MeshRenderer:
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: 4cbfa11e765be504aa472f2aacea6fab, type: 2}
+  - {fileID: 2100000, guid: 2b7b0f8d96b9a46e789e818c303f6e08, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -6016,7 +6019,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 245397491}
-  m_Mesh: {fileID: 4300000, guid: fbb1f1e66304d1c42b5c231ff1fd5a01, type: 2}
+  m_Mesh: {fileID: 4300000, guid: dfc19488bf6b443db814fb6f08e57bf2, type: 2}
 --- !u!1 &248012511
 GameObject:
   m_ObjectHideFlags: 0
@@ -12856,12 +12859,14 @@ GameObject:
   - component: {fileID: 543593272}
   - component: {fileID: 543593274}
   - component: {fileID: 543593273}
+  - component: {fileID: 1934289002}
+  - component: {fileID: 1934289001}
   m_Layer: 0
   m_Name: Rack plate
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 2147483647
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &543593272
 Transform:
@@ -12871,13 +12876,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 543593271}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0.197}
+  m_LocalRotation: {x: 0.7071068, y: 0, z: 0, w: 0.7071068}
+  m_LocalPosition: {x: 0.47, y: 1.98, z: -0.027}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 856742632}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 90, y: 0, z: 0}
 --- !u!23 &543593273
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -12899,6 +12904,7 @@ MeshRenderer:
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: 4cbfa11e765be504aa472f2aacea6fab, type: 2}
+  - {fileID: 2100000, guid: 2b7b0f8d96b9a46e789e818c303f6e08, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -12927,7 +12933,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 543593271}
-  m_Mesh: {fileID: 4300000, guid: 4f0ffa4bb63341e48a8d6b21583f2d6c, type: 2}
+  m_Mesh: {fileID: 4300000, guid: dfc19488bf6b443db814fb6f08e57bf2, type: 2}
 --- !u!1 &544902934
 GameObject:
   m_ObjectHideFlags: 0
@@ -21018,6 +21024,11 @@ MonoBehaviour:
   kitchenHud: {fileID: 1471790029}
   todoList: {fileID: 1997496773}
   finishedSandwich: {fileID: 1336947255}
+  rackPlates:
+  - {fileID: 1934289001}
+  - {fileID: 1934289003}
+  - {fileID: 1934289005}
+  knifeSpawnPoint: {fileID: 1928070602}
   knifeMesh: {fileID: 4300000, guid: 93e6460a696f5e25ac77280bb0ba9e2e, type: 2}
   assemblySurface: {fileID: 191949908}
 --- !u!114 &840251486
@@ -21467,8 +21478,40 @@ Transform:
   - {fileID: 1593345386}
   - {fileID: 2019864568}
   - {fileID: 1514473823}
+  - {fileID: 1928070602}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1928070601
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1928070602}
+  m_Layer: 0
+  m_Name: Kitchen knife starting spot
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1928070602
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1928070601}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: -0.1305262, z: 0, w: 0.9914449}
+  m_LocalPosition: {x: -2.18, y: 1.704, z: 0.39}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 856742632}
+  m_LocalEulerAnglesHint: {x: 0, y: -15, z: 0}
 --- !u!1 &860525461
 GameObject:
   m_ObjectHideFlags: 0
@@ -25619,8 +25662,8 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier:
   displayName: Toast
-  spawnForwardOffset: 0
-  randomSideSpawn: 1
+  spawnForwardOffset: 0.15
+  randomSideSpawn: 0
   spawnMargin: 0.025
   spawnRotation: {x: 90, y: 0, z: 0}
   spawnSurfaces:
@@ -31828,6 +31871,30 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 78900011, guid: b2891797a838bb04396f1185542b3fe1, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.0625
+      objectReference: {fileID: 0}
+    - target: {fileID: 78900021, guid: b2891797a838bb04396f1185542b3fe1, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.0755
+      objectReference: {fileID: 0}
+    - target: {fileID: 78900031, guid: b2891797a838bb04396f1185542b3fe1, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.0405
+      objectReference: {fileID: 0}
+    - target: {fileID: 78900041, guid: b2891797a838bb04396f1185542b3fe1, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.0405
+      objectReference: {fileID: 0}
+    - target: {fileID: 78900051, guid: b2891797a838bb04396f1185542b3fe1, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.0495
+      objectReference: {fileID: 0}
+    - target: {fileID: 2579121019168521269, guid: b2891797a838bb04396f1185542b3fe1, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.033
+      objectReference: {fileID: 0}
     - target: {fileID: 1639337150378493236, guid: b2891797a838bb04396f1185542b3fe1, type: 3}
       propertyPath: m_Name
       value: Sandwich
@@ -35249,6 +35316,8 @@ MonoBehaviour:
   - Cheese
   - Tomato
   - Ketchup
+  - Kitchen knife
+  - Plate
   fridgeWarningShakeAmount: 5
   feedbackDuration: 2.5
   todoListUI: {fileID: 1997496773}
@@ -48142,12 +48211,14 @@ GameObject:
   - component: {fileID: 2082923089}
   - component: {fileID: 2082923091}
   - component: {fileID: 2082923090}
+  - component: {fileID: 1934289006}
+  - component: {fileID: 1934289005}
   m_Layer: 0
   m_Name: Rack plate.002
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 2147483647
+  m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &2082923089
 Transform:
@@ -48157,13 +48228,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2082923088}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0.197}
+  m_LocalRotation: {x: 0.7071068, y: 0, z: 0, w: 0.7071068}
+  m_LocalPosition: {x: 0.47, y: 1.98, z: 0.393}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 856742632}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 90, y: 0, z: 0}
 --- !u!23 &2082923090
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -48185,6 +48256,7 @@ MeshRenderer:
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: 4cbfa11e765be504aa472f2aacea6fab, type: 2}
+  - {fileID: 2100000, guid: 2b7b0f8d96b9a46e789e818c303f6e08, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -48213,7 +48285,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2082923088}
-  m_Mesh: {fileID: 4300000, guid: 1925541d7f81e9f4ba7c4dcaec74dd96, type: 2}
+  m_Mesh: {fileID: 4300000, guid: dfc19488bf6b443db814fb6f08e57bf2, type: 2}
 --- !u!1 &2108048661
 GameObject:
   m_ObjectHideFlags: 0
@@ -49645,6 +49717,111 @@ AudioSource:
   m_CorrespondingSourceObject: {fileID: 2592028711461475959, guid: e7e07c1ea5b724d9caefdd82d406d74d, type: 3}
   m_PrefabInstance: {fileID: 765191950}
   m_PrefabAsset: {fileID: 0}
+--- !u!65 &1934289002
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 543593271}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.36, y: 0.028, z: 0.36}
+  m_Center: {x: 0, y: 0.014, z: 0}
+--- !u!114 &1934289001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 543593271}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2f440ee97d2d3439cb0fb5f1422e8d1c, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  displayName: Plate
+  hoverPadding: 0.025
+--- !u!65 &1934289004
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 245397491}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.36, y: 0.028, z: 0.36}
+  m_Center: {x: 0, y: 0.014, z: 0}
+--- !u!114 &1934289003
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 245397491}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2f440ee97d2d3439cb0fb5f1422e8d1c, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  displayName: Plate
+  hoverPadding: 0.025
+--- !u!65 &1934289006
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2082923088}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.36, y: 0.028, z: 0.36}
+  m_Center: {x: 0, y: 0.014, z: 0}
+--- !u!114 &1934289005
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2082923088}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2f440ee97d2d3439cb0fb5f1422e8d1c, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  displayName: Plate
+  hoverPadding: 0.025
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

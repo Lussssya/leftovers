@@ -239,16 +239,22 @@ namespace Leftovers
             DropContact?.Invoke(this, collision);
         }
 
-        public bool PlaceOnTable(AssemblyTable table, Transform placementPoint)
+        internal bool PlaceOnTable(AssemblyTable table, Transform placementPoint, Vector3 surfacePoint, bool foundSurface)
         {
             if (placedTable != null || table == null || placementPoint == null)
             {
                 return false;
             }
 
-            transform.SetParent(placementPoint, false);
-            transform.localPosition = Vector3.zero;
-            transform.localRotation = Quaternion.identity;
+            transform.SetParent(placementPoint, true);
+            if (foundSurface)
+            {
+                RestOnSurface(surfacePoint, placementPoint.rotation);
+            }
+            else
+            {
+                transform.SetPositionAndRotation(placementPoint.position, placementPoint.rotation);
+            }
             if (IsHeld)
             {
                 RestoreColliders();
@@ -285,25 +291,44 @@ namespace Leftovers
 
         public void AttachToLayer(Transform layer)
         {
+            if (placedTable != null) placedTable.ReleaseProduct(this);
+            placedTable = null;
             DisableProductColliders();
             if (productRigidbody != null) Destroy(productRigidbody);
             IsHeld = false;
-            transform.SetParent(layer, false);
+            SnapToPoint(layer);
+            enabled = false;
+        }
+
+        void SnapToPoint(Transform point)
+        {
+            Vector3 size = transform.lossyScale;
+            Vector3 parentSize = point.lossyScale;
+            transform.SetParent(point, false);
             transform.localPosition = Vector3.zero;
             transform.localRotation = Quaternion.identity;
-            transform.localScale = Vector3.one;
-            enabled = false;
+            transform.localScale = new Vector3(size.x / parentSize.x, size.y / parentSize.y, size.z / parentSize.z);
         }
 
         public void PutOnCounter(Vector3 surfacePoint, Quaternion rotation)
         {
+            if (placedTable != null) placedTable.ReleaseProduct(this);
+            placedTable = null;
             transform.SetParent(null, true);
-            transform.SetPositionAndRotation(surfacePoint, rotation);
-            Renderer model = GetComponent<Renderer>();
-            transform.position += Vector3.up * (surfacePoint.y - model.bounds.min.y);
+            RestOnSurface(surfacePoint, rotation);
             RestoreColliders();
             KeepRigidbodyFixed();
             IsHeld = false;
+        }
+
+        void RestOnSurface(Vector3 surfacePoint, Quaternion rotation)
+        {
+            transform.SetPositionAndRotation(surfacePoint, rotation);
+            Renderer model = GetComponentInChildren<Renderer>();
+            if (model != null)
+            {
+                transform.position += Vector3.up * (surfacePoint.y - model.bounds.min.y);
+            }
         }
 
         void CacheProductComponents()

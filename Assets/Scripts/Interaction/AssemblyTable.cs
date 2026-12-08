@@ -53,21 +53,51 @@ namespace Leftovers
         public bool IsPlacementSurface(Collider surface)
         {
             BindTabletop();
-            return surface != null && (surface == assemblySurface || surface.transform.IsChildOf(transform));
+            if (assemblySurface != null)
+            {
+                return surface == assemblySurface;
+            }
+
+            return surface != null && surface.transform.IsChildOf(transform);
         }
 
         void BindTabletop()
         {
-            if (assemblySurface != null || transform.parent == null)
+            if (assemblySurface != null)
             {
                 return;
             }
 
-            Transform tabletop = transform.parent.Find("Dining tabletop");
+            Transform tabletop = transform.Find("Table top");
+            if (tabletop == null && transform.parent != null)
+            {
+                tabletop = transform.parent.Find("Dining tabletop");
+            }
+
             if (tabletop != null)
             {
                 assemblySurface = tabletop.GetComponent<Collider>();
             }
+        }
+
+        internal static bool TryGetSurfacePoint(Collider surface, Vector3 position, out Vector3 surfacePoint)
+        {
+            surfacePoint = position;
+            if (surface == null)
+            {
+                return false;
+            }
+
+            Bounds bounds = surface.bounds;
+            Vector3 rayStart = new Vector3(position.x, bounds.max.y + 0.1f, position.z);
+            RaycastHit hit;
+            if (surface.Raycast(new Ray(rayStart, Vector3.down), out hit, bounds.size.y + 0.2f))
+            {
+                surfacePoint = hit.point;
+                return true;
+            }
+
+            return false;
         }
 
         public bool TryPlace(ProductInteractable product)
@@ -101,7 +131,16 @@ namespace Leftovers
         bool TryPlaceInSlot(ProductInteractable product)
         {
             int pointIndex = FindNextFreePoint();
-            if (pointIndex < 0 || !product.PlaceOnTable(this, placementPoints[pointIndex]))
+            if (pointIndex < 0)
+            {
+                return false;
+            }
+
+            BindTabletop();
+            Transform point = placementPoints[pointIndex];
+            Vector3 surfacePoint;
+            bool foundSurface = TryGetSurfacePoint(assemblySurface, point.position, out surfacePoint);
+            if (!product.PlaceOnTable(this, point, surfacePoint, foundSurface))
             {
                 return false;
             }

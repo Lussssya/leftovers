@@ -86,6 +86,7 @@ namespace Leftovers
         Quaternion closedRotation;
         float targetAngle;
         float velocity;
+        float heldMinimumResponseSeconds;
         float closingSpeed;
         float movementLoudness;
         bool opened;
@@ -131,7 +132,7 @@ namespace Leftovers
             transform.SetParent(hinge.transform, true);
         }
 
-        public void BeginHold()
+        public void BeginHold(float minimumResponseSeconds = 0f)
         {
             Initialize();
             IsHeld = true;
@@ -139,6 +140,7 @@ namespace Leftovers
             gentleToggle = false;
             targetAngle = Angle;
             velocity = 0f;
+            heldMinimumResponseSeconds = minimumResponseSeconds;
             closingSpeed = 0f;
         }
 
@@ -155,8 +157,17 @@ namespace Leftovers
             if (IsHeld) targetAngle = Mathf.Clamp(angle,0f,maximumAngle);
         }
 
-        public void EndHold(bool cancelMomentum = false)
+        public void EndHold(bool cancelMomentum = false, float closeAssistAngle = 0f)
         {
+            if (!cancelMomentum && closeAssistAngle > 0f && IsHeld && targetAngle < Angle &&
+                (Angle <= closeAssistAngle || targetAngle == 0f) &&
+                Angle + velocity * releaseMomentum / releasedFriction >= 0f)
+            {
+                MoveToAngle(0f);
+                gentleToggle = true;
+                return;
+            }
+
             IsHeld = false;
             movingAutomatically = false;
             targetAngle = Angle;
@@ -181,9 +192,23 @@ namespace Leftovers
             }
         }
 
-        public void ToggleGently()
+        public void ToggleGently(float openAngle = -1f)
         {
-            Toggle();
+            if (openAngle >= 0f && !movingAutomatically)
+            {
+                if (Angle >= openAngle)
+                {
+                    Close();
+                }
+                else
+                {
+                    Open();
+                }
+            }
+            else
+            {
+                Toggle();
+            }
             gentleToggle = true;
         }
 
@@ -313,7 +338,12 @@ namespace Leftovers
 
         float MoveHeldDoor(float deltaTime)
         {
-            float smoothing = 1f - Mathf.Exp(-deltaTime / responseSeconds);
+            float response = responseSeconds;
+            if (IsHeld && heldMinimumResponseSeconds > 0f)
+            {
+                response = Mathf.Max(responseSeconds, heldMinimumResponseSeconds);
+            }
+            float smoothing = 1f - Mathf.Exp(-deltaTime / response);
             float nextAngle = Mathf.Lerp(Angle, targetAngle, smoothing);
 
             if (targetAngle == 0f || targetAngle == maximumAngle)

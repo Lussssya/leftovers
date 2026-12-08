@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Leftovers
@@ -22,6 +23,10 @@ namespace Leftovers
 
     public class KitchenNoise : MonoBehaviour
     {
+        public const float LoudThreshold = .7f;
+        internal const float QuietThreshold = 0.3f;
+        const float QuietWinThreshold = 0.35f;
+        const float RecoveryMultiplierAboveQuiet = 1.25f;
         const float FirstSlamWarningLevel = 0.92f;
         const float FirstSlamWarningSeconds = 1.25f;
 
@@ -47,6 +52,7 @@ namespace Leftovers
         [SerializeField] float volumeFadeSpeed = 0.5f;
 
         FridgeDoor[] doors;
+        HashSet<Transform> quietCabinets;
         Vector3 previousPlayerPosition;
         float noise;
         float breathingTime;
@@ -56,6 +62,18 @@ namespace Leftovers
 
         public bool LimitReached { get; private set; }
         public NoiseCause LossCause { get; private set; }
+
+        public float PeakNoise { get; private set; }
+
+        public int StarsForWin
+        {
+            get
+            {
+                if (PeakNoise < QuietWinThreshold) return 3;
+                if (PeakNoise < LoudThreshold) return 2;
+                return 1;
+            }
+        }
 
         public float NormalizedNoise
         {
@@ -67,6 +85,7 @@ namespace Leftovers
 
         void OnEnable()
         {
+            if (quietCabinets == null) ChooseQuietCabinets();
             doors = FindObjectsOfType<FridgeDoor>();
             foreach (FridgeDoor door in doors)
             {
@@ -77,6 +96,32 @@ namespace Leftovers
             }
 
             RememberPlayerPosition();
+        }
+
+        void ChooseQuietCabinets()
+        {
+            List<Transform> cabinets = new List<Transform>();
+            foreach (CabinetPart part in FindObjectsOfType<CabinetPart>(true))
+            {
+                if (part.gameObject.scene != gameObject.scene) continue;
+                Transform root = part.CabinetRoot;
+                if (!cabinets.Contains(root)) cabinets.Add(root);
+            }
+
+            quietCabinets = new HashSet<Transform>();
+            int quietCount = (cabinets.Count + 1) / 2;
+            if (cabinets.Count == 1) quietCount = Random.Range(0, 2);
+            for (int i = 0; i < quietCount; i++)
+            {
+                int index = Random.Range(0, cabinets.Count);
+                quietCabinets.Add(cabinets[index]);
+                cabinets.RemoveAt(index);
+            }
+        }
+
+        bool IsQuietCabinet(CabinetPart part)
+        {
+            return part != null && quietCabinets.Contains(part.CabinetRoot);
         }
 
         void Start()
@@ -109,11 +154,27 @@ namespace Leftovers
                 return;
             }
 
-            noise = Mathf.Max(0f, noise - Mathf.Max(0f, recoveryPerSecond) * seconds);
+            RecoverNoise(seconds);
             AddMovementNoise();
             NoiseCause cause;
             float loudness = MeasureKitchenSounds(out cause);
             AddNoise(loudness * Mathf.Max(0f, soundNoisePerSecond) * seconds, cause);
+        }
+
+        void RecoverNoise(float seconds)
+        {
+            float recoveryRate = Mathf.Max(0f, recoveryPerSecond);
+            float quietNoise = Mathf.Max(1f, maximumNoise) * QuietThreshold;
+            float fasterRecoveryRate = recoveryRate * RecoveryMultiplierAboveQuiet;
+            float secondsAboveQuiet = 0f;
+            if (noise > quietNoise && fasterRecoveryRate > 0f)
+            {
+                secondsAboveQuiet = Mathf.Min(seconds, (noise - quietNoise) / fasterRecoveryRate);
+            }
+
+            float recoveredNoise = fasterRecoveryRate * secondsAboveQuiet
+                + recoveryRate * (seconds - secondsAboveQuiet);
+            noise = Mathf.Max(0f, noise - recoveredNoise);
         }
 
         void AddMovementNoise()
@@ -150,6 +211,7 @@ namespace Leftovers
                     continue;
                 }
 
+                if (IsQuietCabinet(source.GetComponentInParent<CabinetPart>())) continue;
                 CabinetAudio cabinetAudio = source.GetComponentInParent<CabinetAudio>();
                 if (cabinetAudio != null && cabinetAudio.IsSlamSound(source))
                 {
@@ -242,7 +304,7 @@ namespace Leftovers
             {
                 CabinetPart cabinet = door.GetComponent<CabinetPart>();
                 if (cabinet != null && cabinet.hingedDoor == door &&
-                    IsCabinetSoundMeasured(cabinet, kind == DoorSoundKind.Movement))
+                    (IsQuietCabinet(cabinet) || IsCabinetSoundMeasured(cabinet, kind == DoorSoundKind.Movement)))
                 {
                     return;
                 }
@@ -261,7 +323,7 @@ namespace Leftovers
 
         public void AddDrawerCloseNoise(CabinetPart cabinet)
         {
-            if (!IsCabinetSoundMeasured(cabinet, false))
+            if (!IsQuietCabinet(cabinet) && !IsCabinetSoundMeasured(cabinet, false))
             {
                 AddNoise(1.2f);
             }
@@ -303,7 +365,7 @@ namespace Leftovers
 
             hasSlammedDoor = true;
             firstSlamWarningUntil = Time.time + FirstSlamWarningSeconds;
-            noise = Mathf.Max(noise, noiseLimit * FirstSlamWarningLevel);
+            RecordNoise(Mathf.Max(noise, noiseLimit * FirstSlamWarningLevel));
         }
 
         public void AddItemDropNoise()
@@ -329,12 +391,18 @@ namespace Leftovers
                 noiseLimit = Mathf.Max(noise, noiseLimit * FirstSlamWarningLevel);
             }
 
-            noise = Mathf.Clamp(noise + amount, 0f, noiseLimit);
+            RecordNoise(Mathf.Clamp(noise + amount, 0f, noiseLimit));
             if (NormalizedNoise >= 1f)
             {
                 LossCause = cause;
                 LimitReached = true;
             }
+        }
+
+        void RecordNoise(float level)
+        {
+            noise = level;
+            PeakNoise = Mathf.Max(PeakNoise, NormalizedNoise);
         }
 
         void UpdateSnoring(float seconds)
