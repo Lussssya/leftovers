@@ -22,6 +22,7 @@ namespace Leftovers
         bool dragging;
         bool movedSinceGrab;
         ProductInteractor ingredients;
+        CabinetPart[] cabinetParts;
 
         void Awake()
         {
@@ -34,6 +35,7 @@ namespace Leftovers
         void Start()
         {
             ingredients = GetComponent<ProductInteractor>();
+            cabinetParts = FindObjectsOfType<CabinetPart>();
         }
 
         void LateUpdate()
@@ -57,18 +59,30 @@ namespace Leftovers
                 return;
             }
 
+            bool pressed = Input.GetMouseButtonDown(0);
             if (ingredients != null && ingredients.HasProductInteractionPriority)
             {
-                return;
+                if (!ingredients.IsCarryingIngredient) return;
+                pressed = false;
             }
 
-            Vector2 pointer = Input.mousePosition;
-            if (useCenterAim) pointer = interactionCamera.pixelRect.center;
-
-            FindPart(pointer);
+            FindPart(AimPoint(), pressed);
         }
 
-        void FindPart(Vector2 pointer)
+        Vector2 AimPoint()
+        {
+            if (useCenterAim) return interactionCamera.pixelRect.center;
+            return Input.mousePosition;
+        }
+
+        public bool TryCloseWhileCarrying()
+        {
+            if (!isActiveAndEnabled || interactionCamera == null || heldPart != null) return false;
+            FindPart(AimPoint(), true);
+            return heldPart != null;
+        }
+
+        void FindPart(Vector2 pointer, bool pressed)
         {
             Hovered = null;
             Ray ray = interactionCamera.ScreenPointToRay(pointer);
@@ -91,17 +105,46 @@ namespace Leftovers
             }
 
             CabinetPart part = hit.collider.GetComponentInParent<CabinetPart>();
+            Vector3 grabPoint = hit.point;
+            if (part == null)
+            {
+                if (ingredients != null && ingredients.TargetedProduct != null && !ingredients.IsCarryingIngredient) return;
+                part = OpenDoorBeside(hit.collider.transform, hit.point);
+                if (part != null) grabPoint = part.transform.position;
+            }
             if (part == null || !part.isActiveAndEnabled || DistanceToObject(hit.point) > reach)
             {
                 return;
             }
 
             Hovered = part;
-            if (Input.GetMouseButtonDown(0) &&
-                (ingredients == null || !ingredients.IsCarryingIngredient))
+            if (pressed &&
+                (part.ClickCloses || ingredients == null || !ingredients.IsCarryingIngredient))
             {
-                GrabPart(part, hit.point, pointer);
+                GrabPart(part, grabPoint, pointer);
             }
+        }
+
+        CabinetPart OpenDoorBeside(Transform surface, Vector3 point)
+        {
+            Transform cabinet = surface.parent;
+            if (cabinet == null) return null;
+
+            CabinetPart nearest = null;
+            float nearestDistance = float.MaxValue;
+            foreach (CabinetPart part in cabinetParts)
+            {
+                if (part == null || part.slidesOut || !part.isActiveAndEnabled ||
+                    part.transform.parent != cabinet || !part.ClickCloses) continue;
+
+                float distance = (part.transform.position - point).sqrMagnitude;
+                if (distance < nearestDistance)
+                {
+                    nearestDistance = distance;
+                    nearest = part;
+                }
+            }
+            return nearest;
         }
 
         void GrabPart(CabinetPart part, Vector3 hitPoint, Vector2 pointer)
@@ -119,7 +162,12 @@ namespace Leftovers
         {
             if (part.slidesOut)
             {
-                return Vector2.down;
+                Vector3 closed = part.PointAtOpen(heldLocalPoint, 0f);
+                Vector3 open = part.PointAtOpen(heldLocalPoint, part.OpenTravel);
+                Vector3 slide = interactionCamera.transform.InverseTransformDirection(open - closed);
+                Vector2 pull = new Vector2(slide.x, slide.y);
+                if (pull.sqrMagnitude < slide.sqrMagnitude * 0.01f) return Vector2.down;
+                return pull.normalized;
             }
 
             Vector3 localHandle = heldLocalPoint;
@@ -182,10 +230,17 @@ namespace Leftovers
             if (!dragging)
             {
                 pendingMovement += movement;
-                float threshold = Mathf.Clamp(viewHeight * 0.005f, 3f, 10f);
+                float threshold = Mathf.Clamp(viewHeight * 0.012f, 8f, 18f);
                 if (pendingMovement.sqrMagnitude >= threshold * threshold)
                 {
                     movedSinceGrab = true;
+                }
+
+                if (heldPart.slidesOut && Mathf.Abs(dragAxis.x) > 0.7f &&
+                    Mathf.Abs(pendingMovement.y) >= threshold &&
+                    Mathf.Abs(pendingMovement.y) > 2f * Mathf.Abs(pendingMovement.x))
+                {
+                    dragAxis = Vector2.down;
                 }
 
                 drag = Vector2.Dot(pendingMovement, dragAxis);

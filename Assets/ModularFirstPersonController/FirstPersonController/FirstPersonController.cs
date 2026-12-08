@@ -103,7 +103,8 @@ public class FirstPersonController : MonoBehaviour
         UnityEngine.Cursor.lockState = CursorLockMode.Locked;
         UnityEngine.Cursor.visible = false;
 
-        if (cameraCanMove && !skipLook)
+        bool holdingDrawer = cabinets != null && cabinets.Held != null && cabinets.Held.slidesOut;
+        if (cameraCanMove && !skipLook && !holdingDrawer)
         {
             float vertical = Input.GetAxisRaw("Mouse Y");
             if (invertCamera) vertical = -vertical;

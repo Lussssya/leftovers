@@ -63,6 +63,17 @@ namespace Leftovers
             }
         }
 
+        public bool ClickCloses
+        {
+            get
+            {
+                if (hingedDoor != null) return hingedDoor.ClickCloses;
+                if (!isHeld && targetOpen != currentOpen) return targetOpen > 0f;
+                return currentOpen > 0f;
+            }
+        }
+
+        bool closingDrag;
         bool isHeld;
         Vector3 closedPosition;
         Quaternion closedRotation;
@@ -103,6 +114,7 @@ namespace Leftovers
 
         public void BeginHold()
         {
+            closingDrag = false;
             if (hingedDoor != null)
             {
                 hingedDoor.BeginHold();
@@ -117,6 +129,7 @@ namespace Leftovers
 
         public void DragBy(float amount)
         {
+            if (amount != 0f) closingDrag = amount < 0f;
             if (hingedDoor != null)
             {
                 hingedDoor.DragBy(amount);
@@ -175,11 +188,16 @@ namespace Leftovers
         {
             if (hingedDoor != null)
             {
+                bool finishClose = hingedDoor.IsHeld && !cancelMomentum && closingDrag &&
+                    OpenAmount > 0f && OpenAmount <= OpenTravel * 0.15f &&
+                    hingedDoor.AngularSpeed < hingedDoor.SlamSpeed;
                 hingedDoor.EndHold(cancelMomentum);
+                if (finishClose) hingedDoor.CloseGently();
                 return;
             }
 
             isHeld = false;
+            bool nearClosed = closingDrag && targetOpen <= maximumOpen * 0.15f;
             if (slidesOut && drawerCloseFeedback && !cancelMomentum)
             {
                 if (targetOpen > 0f && IsFastDrawerClose())
@@ -188,9 +206,15 @@ namespace Leftovers
                     drawerWillSlam = targetOpen == 0f;
                 }
 
+                if (nearClosed) targetOpen = 0f;
                 return;
             }
 
+            if (!cancelMomentum && nearClosed)
+            {
+                targetOpen = 0f;
+                return;
+            }
             targetOpen = currentOpen;
             ResetDrawerMotion();
         }
@@ -208,7 +232,8 @@ namespace Leftovers
         {
             if (hingedDoor != null)
             {
-                hingedDoor.ToggleGently();
+                if (ClickCloses) hingedDoor.CloseGently();
+                else hingedDoor.ToggleGently();
                 return;
             }
 
@@ -216,7 +241,7 @@ namespace Leftovers
             isHeld = false;
             ResetDrawerMotion();
             drawerCloseFeedback = slidesOut;
-            if (IsOpen)
+            if (ClickCloses)
             {
                 targetOpen = 0f;
             }

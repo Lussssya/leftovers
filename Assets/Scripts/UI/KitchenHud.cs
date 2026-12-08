@@ -277,6 +277,11 @@ namespace Leftovers
                 string heldControl = productInteractor.CanPlaceHeldProduct
                     ? "[E] Place"
                     : "[E] Drop";
+                if (cabinetInteractor != null && cabinetInteractor.Hovered != null && cabinetInteractor.Hovered.ClickCloses)
+                {
+                    DrawMouseInteractionPrompt();
+                    return;
+                }
                 DrawProductPrompt(productInteractor.HeldProduct.DisplayName, productInteractor.PrepControl() ?? heldControl);
             }
             else if (productInteractor.TargetedProduct != null)
@@ -293,6 +298,12 @@ namespace Leftovers
 
         void DrawMouseInteractionPrompt()
         {
+            if (cabinetInteractor != null && cabinetInteractor.Held != null && cabinetInteractor.Held.slidesOut)
+            {
+                DrawProductPrompt("Drawer", "Drag to slide");
+                return;
+            }
+
             if (doorInteractor != null && doorInteractor.isActiveAndEnabled)
             {
                 FridgeDoorHandle handle = doorInteractor.Held;
@@ -321,8 +332,7 @@ namespace Leftovers
                 if (part != null)
                 {
                     string partName = part.slidesOut ? "Drawer" : "Cabinet";
-                    string control = "Click or drag";
-                    if (part.slidesOut) control = "Click or drag up/down";
+                    string control = part.ClickCloses ? "Click to close" : "Click to open";
                     DrawProductPrompt(partName, control);
                 }
             }

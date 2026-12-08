@@ -113,6 +113,8 @@ namespace Leftovers
             if (HeldProduct != null)
             {
                 ClearTarget();
+                if (handleInputDirectly && Input.GetMouseButtonDown(0) && !Input.GetKeyDown(KeyCode.E) &&
+                    cabinets != null && cabinets.TryCloseWhileCarrying()) return;
                 if (handleInputDirectly &&
                     (Input.GetKeyDown(KeyCode.E) || Input.GetMouseButtonDown(0)))
                 {

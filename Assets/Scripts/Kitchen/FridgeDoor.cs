@@ -65,6 +65,21 @@ namespace Leftovers
                 return Angle > maximumAngle * 0.5f;
             }
         }
+        public bool ClickCloses
+        {
+            get
+            {
+                if (movingAutomatically) return targetAngle > 0f;
+                return Angle > 0f;
+            }
+        }
+
+        public void CloseGently()
+        {
+            Close();
+            gentleToggle = true;
+        }
+
         public float MaximumAngle { get { return maximumAngle; } }
         public float SlamSpeed { get { return slamSpeed; } }
 
