@@ -7,6 +7,8 @@ namespace Leftovers
 {
     public class KitchenGameResult : MonoBehaviour
     {
+        const string BestTimePreference = "Leftovers.BestSandwichCentiseconds";
+
         public string menuScene = "Intro";
         public float tableSettleSeconds = .25f;
         public bool Finished { get; private set; }
@@ -202,6 +204,20 @@ namespace Leftovers
 
         void MakeScreen(string reason)
         {
+            int runTime = Mathf.RoundToInt(ElapsedSeconds * 100f);
+            bool newBest = false;
+            string bestTimeText = null;
+            int? peakNoisePercent = null;
+            if (Won)
+            {
+                int bestTime = UpdateBestTime(runTime, out newBest);
+                bestTimeText = FormatTime(bestTime);
+                if (kitchenNoise != null)
+                {
+                    peakNoisePercent = Mathf.FloorToInt(kitchenNoise.PeakNoise * 100f);
+                }
+            }
+
             UIDocument document = gameObject.AddComponent<UIDocument>();
             panel = Instantiate(Resources.Load<PanelSettings>("CrosshairPanel"));
             panel.scaleMode = PanelScaleMode.ScaleWithScreenSize;
@@ -214,20 +230,32 @@ namespace Leftovers
             root.style.position = Position.Absolute;
             root.style.left = 0; root.style.right = 0; root.style.top = 0; root.style.bottom = 0;
 
-            int minutes = Mathf.FloorToInt(ElapsedSeconds / 60f);
-            float seconds = ElapsedSeconds % 60f;
-            string scoreText = $"Time {minutes:00}:{seconds:00.00}";
-            int stars = 3;
-            if (kitchenNoise != null)
-            {
-                stars = kitchenNoise.StarsForWin;
-                int peakPercent = Mathf.FloorToInt(kitchenNoise.PeakNoise * 100f);
-                scoreText = $"Peak noise {peakPercent}%   ·   " + scoreText;
-            }
-
-            KitchenResultOverlay overlay = new KitchenResultOverlay(Won, stars, reason, scoreText, Restart, MainMenu);
+            KitchenResultOverlay overlay = new KitchenResultOverlay(Won, reason, FormatTime(runTime),
+                bestTimeText, newBest, peakNoisePercent, Restart, MainMenu);
             root.Add(overlay);
             StartCoroutine(overlay.Reveal());
+        }
+
+        int UpdateBestTime(int runTime, out bool newBest)
+        {
+            int bestTime = PlayerPrefs.GetInt(BestTimePreference, int.MaxValue);
+            newBest = runTime < bestTime;
+            if (newBest)
+            {
+                PlayerPrefs.SetInt(BestTimePreference, runTime);
+                PlayerPrefs.Save();
+                return runTime;
+            }
+
+            return bestTime;
+        }
+
+        string FormatTime(int totalCentiseconds)
+        {
+            int minutes = totalCentiseconds / 6000;
+            int seconds = totalCentiseconds / 100 % 60;
+            int centiseconds = totalCentiseconds % 100;
+            return $"{minutes:00}:{seconds:00}.{centiseconds:00}";
         }
 
         void Restart()

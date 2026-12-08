@@ -7,18 +7,17 @@ namespace Leftovers
 {
     internal sealed class KitchenResultOverlay : VisualElement
     {
-        readonly int earnedStars;
         readonly VisualElement shade;
         readonly VisualElement symbol;
         readonly Label title;
         readonly Label detail;
-        readonly Label score;
+        readonly VisualElement stats;
         readonly VisualElement actions;
         float elapsed;
 
-        public KitchenResultOverlay(bool won, int rating, string reason, string scoreText, Action replay, Action menu)
+        public KitchenResultOverlay(bool won, string reason, string runTimeText, string bestTimeText,
+            bool newBest, int? peakNoisePercent, Action replay, Action menu)
         {
-            earnedStars = rating;
             name = "LossOverlay";
             if (won) name = "WinOverlay";
             styleSheets.Add(Resources.Load<StyleSheet>("KitchenResult"));
@@ -35,10 +34,9 @@ namespace Leftovers
             string replayText = "Try again";
             if (won)
             {
-                symbol.name = "Stars";
-                symbol.generateVisualContent += DrawStars;
+                symbol.name = "Star";
+                symbol.generateVisualContent += DrawStar;
                 heading = "You got away with it.";
-                reason = "Sandwich served. Everyone’s still asleep.";
                 replayText = "Play again";
             }
             else
@@ -47,9 +45,19 @@ namespace Leftovers
                 symbol.generateVisualContent += DrawBedroomDoor;
             }
 
-            title = AddLabel(heading, "result-title");
-            detail = AddLabel(reason, "result-detail");
-            if (won) score = AddLabel(scoreText, "result-score");
+            title = AddLabel(this, heading, "result-title");
+            if (won)
+            {
+                stats = new VisualElement();
+                stats.name = "ResultStats";
+                stats.AddToClassList("result-stats");
+                Add(stats);
+                AddWinStats(runTimeText, bestTimeText, newBest, peakNoisePercent);
+            }
+            else
+            {
+                detail = AddLabel(this, reason, "result-detail");
+            }
 
             actions = new VisualElement();
             actions.AddToClassList("result-actions");
@@ -62,11 +70,56 @@ namespace Leftovers
             ShowFrame(0f);
         }
 
-        Label AddLabel(string text, string className)
+        void AddWinStats(string runTimeText, string bestTimeText, bool newBest, int? peakNoisePercent)
+        {
+            if (newBest)
+            {
+                VisualElement best = AddStat("New best", runTimeText, "BestTime");
+                best.AddToClassList("result-stat-best");
+            }
+            else
+            {
+                AddStat("Time", runTimeText, "RunTime");
+                VisualElement best = AddStat("Best time", bestTimeText, "BestTime");
+                best.AddToClassList("result-stat-best");
+            }
+
+            if (peakNoisePercent.HasValue)
+            {
+                int percent = Mathf.Clamp(peakNoisePercent.Value, 0, 100);
+                VisualElement noise = AddStat("Peak noise", $"{percent}%", "PeakNoise");
+                noise.AddToClassList("result-stat-noise");
+                AddNoiseMeter(noise, percent);
+            }
+        }
+
+        VisualElement AddStat(string labelText, string valueText, string valueName)
+        {
+            VisualElement stat = new VisualElement();
+            stat.AddToClassList("result-stat");
+            AddLabel(stat, labelText, "result-stat-label");
+            Label value = AddLabel(stat, valueText, "result-stat-value");
+            value.name = valueName;
+            stats.Add(stat);
+            return stat;
+        }
+
+        static void AddNoiseMeter(VisualElement stat, int percent)
+        {
+            VisualElement track = new VisualElement();
+            track.AddToClassList("result-noise-track");
+            VisualElement fill = new VisualElement();
+            fill.AddToClassList("result-noise-fill");
+            fill.style.width = Length.Percent(percent);
+            track.Add(fill);
+            stat.Add(track);
+        }
+
+        static Label AddLabel(VisualElement parent, string text, string className)
         {
             Label label = new Label(text);
             label.AddToClassList(className);
-            Add(label);
+            parent.Add(label);
             return label;
         }
 
@@ -91,8 +144,14 @@ namespace Leftovers
             shade.style.opacity = Progress(time, .25f, .55f);
             symbol.style.opacity = Progress(time, .4f, .23f);
             title.style.opacity = Progress(time, .5f, .5f);
-            detail.style.opacity = Progress(time, .64f, .5f);
-            if (score != null) score.style.opacity = Progress(time, 1f, .45f);
+            if (detail != null)
+            {
+                detail.style.opacity = Progress(time, .64f, .5f);
+            }
+            if (stats != null)
+            {
+                stats.style.opacity = Progress(time, 1f, .45f);
+            }
             float buttons = Progress(time, 1.42f, .45f);
             actions.style.opacity = buttons;
             if (buttons >= 1f && !actions.enabledSelf) actions.SetEnabled(true);
@@ -156,35 +215,31 @@ namespace Leftovers
             painter.Stroke();
         }
 
-        void DrawStars(MeshGenerationContext context)
+        void DrawStar(MeshGenerationContext context)
         {
             Painter2D painter = context.painter2D;
+            Vector2 center = symbol.contentRect.center;
+            float radius = 19.2f;
             painter.lineWidth = 1.7f;
             painter.lineJoin = LineJoin.Round;
-            for (int i = 0; i < 3; i++)
-            {
-                Vector2 center = new Vector2(39f + 48f * i, 43f);
-                float radius = 17f;
-                if (i == 1)
-                {
-                    center.y -= 8f;
-                    radius = 19.2f;
-                }
-                StarPath(painter, center, radius, 5, .46f);
-                painter.strokeColor = new Color32(186, 186, 193, 255);
-                painter.Stroke();
-                float age = elapsed - (.78f + i * .33f);
-                if (i >= earnedStars || age <= 0f) continue;
+            StarPath(painter, center, radius, 5, .46f);
+            painter.strokeColor = new Color32(186, 186, 193, 255);
+            painter.Stroke();
 
-                float t = Mathf.Clamp01(age / .43f);
-                float pop = 1f - Mathf.Pow(1f - t, 3f) + .32f * Mathf.Sin(Mathf.PI * t);
-                StarPath(painter, center, radius * pop, 5, .46f);
-                painter.fillColor = new Color32(255, 218, 89, 255);
-                painter.Fill();
-                painter.strokeColor = new Color32(255, 223, 120, 255);
-                painter.Stroke();
-                DrawSparks(painter, center, age, i == earnedStars - 1);
+            float age = elapsed - .78f;
+            if (age <= 0f)
+            {
+                return;
             }
+
+            float t = Mathf.Clamp01(age / .43f);
+            float pop = 1f - Mathf.Pow(1f - t, 3f) + .32f * Mathf.Sin(Mathf.PI * t);
+            StarPath(painter, center, radius * pop, 5, .46f);
+            painter.fillColor = new Color32(255, 218, 89, 255);
+            painter.Fill();
+            painter.strokeColor = new Color32(255, 223, 120, 255);
+            painter.Stroke();
+            DrawSparks(painter, center, age);
         }
 
         static void StarPath(Painter2D painter, Vector2 center, float radius, int tips, float inset)
@@ -201,12 +256,11 @@ namespace Leftovers
             painter.ClosePath();
         }
 
-        static void DrawSparks(Painter2D painter, Vector2 center, float age, bool lastStar)
+        static void DrawSparks(Painter2D painter, Vector2 center, float age)
         {
             float t = (age - .06f) / .57f;
             if (t <= 0f || t >= 1f) return;
-            int count = 4;
-            if (lastStar) count = 8;
+            int count = 8;
             float size = 3.8f * Mathf.Sin(Mathf.PI * t);
             painter.fillColor = new Color32(255, 230, 143, 255);
             for (int i = 0; i < count; i++)

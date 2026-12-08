@@ -14,7 +14,7 @@
     background-color: rgba(10, 11, 19, 0.68);
 }
 .result-symbol { width: 174px; height: 76px; margin-bottom: 8px; overflow: visible; }
-.result-title, .result-detail, .result-score {
+.result-title, .result-detail {
     max-width: 96%;
     white-space: normal;
     -unity-text-align: middle-center;
@@ -23,8 +23,47 @@
 }
 .result-title { font-size: 60px; -unity-font-definition: url("WinTypography/CrimsonText-Bold.ttf"); color: rgb(250, 250, 250); }
 .result-detail { margin-top: 7px; font-size: 18px; color: rgb(232, 232, 232); }
-.result-score { margin-top: 6px; font-size: 14px; color: rgb(212, 212, 216); }
+.result-stats {
+    flex-direction: row;
+    justify-content: center;
+    max-width: 96%;
+    width: 408px;
+    margin-top: 16px;
+}
+.result-stat {
+    width: 136px;
+    align-items: center;
+}
+.result-stat-label, .result-stat-value {
+    margin: 0;
+    padding: 0;
+    -unity-text-align: middle-center;
+}
+.result-stat-label { font-size: 15px; color: rgb(210, 208, 221); }
+.result-stat-value {
+    margin-top: 4px;
+    font-size: 23px;
+    -unity-font-style: bold;
+    color: rgb(250, 249, 246);
+}
+.result-stat-best .result-stat-value { color: rgb(141, 224, 170); }
+.result-stat-noise .result-stat-value { color: rgb(255, 128, 136); }
+.result-noise-track {
+    width: 76%;
+    max-width: 82px;
+    height: 5px;
+    margin-top: 5px;
+    border-radius: 3px;
+    background-color: rgb(77, 67, 80);
+    overflow: hidden;
+}
+.result-noise-fill {
+    height: 100%;
+    border-radius: 3px;
+    background-color: rgb(255, 102, 112);
+}
 .result-actions { margin-top: 22px; flex-direction: row; }
+#WinOverlay .result-actions { margin-top: 30px; }
 .result-actions Button {
     margin: 0 6px;
     padding: 0 18px;
