@@ -279,7 +279,8 @@ namespace Leftovers
                 string heldControl = productInteractor.CanPlaceHeldProduct
                     ? "[E] Place"
                     : "[E] Drop";
-                if (cabinetInteractor != null && cabinetInteractor.Hovered != null && cabinetInteractor.Hovered.ClickCloses)
+                if (cabinetInteractor != null && (cabinetInteractor.Held != null ||
+                    (cabinetInteractor.Hovered != null && cabinetInteractor.Hovered.CanClose)))
                 {
                     DrawMouseInteractionPrompt();
                     return;
@@ -338,7 +339,11 @@ namespace Leftovers
                 if (part != null)
                 {
                     string partName = part.slidesOut ? "Drawer" : "Cabinet";
-                    string control = part.ClickCloses ? "Click to close" : "Click to open";
+                    string control = "Click to open";
+                    if (part.CanClose)
+                    {
+                        control = "Drag to close";
+                    }
                     DrawProductPrompt(partName, control);
                 }
             }

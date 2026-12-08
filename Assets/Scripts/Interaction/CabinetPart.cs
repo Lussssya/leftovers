@@ -80,7 +80,7 @@ namespace Leftovers
             }
         }
 
-        public bool ClickCloses
+        public bool CanClose
         {
             get
             {
@@ -245,12 +245,16 @@ namespace Leftovers
             drawerCloseFeedback = false;
         }
 
-        public void Toggle()
+        public void Click()
         {
+            if (CanClose)
+            {
+                return;
+            }
+
             if (hingedDoor != null)
             {
-                if (ClickCloses) hingedDoor.CloseGently();
-                else hingedDoor.ToggleGently();
+                hingedDoor.ToggleGently();
                 return;
             }
 
@@ -258,14 +262,7 @@ namespace Leftovers
             isHeld = false;
             ResetDrawerMotion();
             drawerCloseFeedback = slidesOut;
-            if (ClickCloses)
-            {
-                targetOpen = 0f;
-            }
-            else
-            {
-                targetOpen = maximumOpen;
-            }
+            targetOpen = maximumOpen;
         }
 
         public Vector3 PointAtOpen(Vector3 localPoint, float amount)

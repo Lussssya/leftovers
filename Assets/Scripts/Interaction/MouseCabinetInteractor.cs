@@ -143,7 +143,7 @@ namespace Leftovers
 
             Hovered = part;
             if (pressed &&
-                (part.ClickCloses || ingredients == null || !ingredients.IsCarryingIngredient))
+                (part.CanClose || ingredients == null || !ingredients.IsCarryingIngredient))
             {
                 GrabPart(part, grabPoint, pointer);
             }
@@ -159,7 +159,7 @@ namespace Leftovers
             foreach (CabinetPart part in cabinetParts)
             {
                 if (part == null || part.slidesOut || !part.isActiveAndEnabled ||
-                    part.transform.parent != cabinet || !part.ClickCloses) continue;
+                    part.transform.parent != cabinet || !part.CanClose) continue;
 
                 float distance = (part.transform.position - point).sqrMagnitude;
                 if (distance < nearestDistance)
@@ -325,7 +325,7 @@ namespace Leftovers
             }
             else if (!cancelMomentum && !movedSinceGrab)
             {
-                heldPart.Toggle();
+                heldPart.Click();
             }
 
             heldPart = null;
