@@ -398,7 +398,11 @@ namespace Leftovers
             if (placedTable != null) placedTable.ReleaseProduct(this);
             placedTable = null;
             DisableProductColliders();
-            if (productRigidbody != null) Destroy(productRigidbody);
+            if (productRigidbody != null)
+            {
+                DisableRigidbody(false);
+                Destroy(productRigidbody);
+            }
             IsHeld = false;
             SnapToPoint(layer);
             enabled = false;

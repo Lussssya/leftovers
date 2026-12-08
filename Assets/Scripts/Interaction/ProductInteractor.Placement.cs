@@ -16,7 +16,7 @@ namespace Leftovers
                 }
 
                 bool holdingKnife = IsHoldingKnife();
-                if (holdingKnife && IsNearbyPrepPlate(PrepTarget().collider))
+                if (holdingKnife && IsNearbyPrepPlate(PrepTarget(out _).collider))
                 {
                     return true;
                 }
@@ -51,24 +51,31 @@ namespace Leftovers
 
         bool AtPrepStation()
         {
-            return sandwichAssembly != null && sandwichAssembly.IsPreparing &&
+            return NearPrepStation() && sandwichAssembly.IsPreparing;
+        }
+
+        bool NearPrepStation()
+        {
+            return sandwichAssembly != null && interactionCamera != null &&
                 sandwichAssembly.IsInRange(GetInteractionOriginPosition());
         }
 
-        RaycastHit PrepTarget()
+        RaycastHit PrepTarget(out Ray aim)
         {
             Vector3 pointer = Input.mousePosition;
             if (UsesCenterAim()) pointer = interactionCamera.pixelRect.center;
+            aim = interactionCamera.ScreenPointToRay(pointer);
             RaycastHit hit;
-            Physics.Raycast(interactionCamera.ScreenPointToRay(pointer), out hit,
-                raycastMaxDistance, interactionLayers, QueryTriggerInteraction.Ignore);
+            Physics.Raycast(aim, out hit, raycastMaxDistance, interactionLayers, QueryTriggerInteraction.Ignore);
             return hit;
         }
 
         public string PrepControl()
         {
-            if (!AtPrepStation()) return null;
-            return sandwichAssembly.ActionPrompt(HeldProduct, PrepTarget());
+            if (!NearPrepStation() || HeldProduct == null) return null;
+            Ray aim;
+            RaycastHit hit = PrepTarget(out aim);
+            return sandwichAssembly.ActionPrompt(HeldProduct, hit, aim);
         }
 
         public string PrepHint()
@@ -79,16 +86,22 @@ namespace Leftovers
 
         void InteractWithHeldProduct()
         {
-            bool release;
-            if (AtPrepStation() && sandwichAssembly.TryUse(HeldProduct, PrepTarget(), out release))
+            if (NearPrepStation())
             {
-                if (release)
+                Physics.SyncTransforms();
+                Ray aim;
+                RaycastHit hit = PrepTarget(out aim);
+                bool release;
+                if (sandwichAssembly.TryUse(HeldProduct, hit, aim, out release))
                 {
-                    HeldProduct = null;
-                    ClearTarget();
-                    PlayItemSound(placeClip);
+                    if (release)
+                    {
+                        HeldProduct = null;
+                        ClearTarget();
+                        PlayItemSound(placeClip);
+                    }
+                    return;
                 }
-                return;
             }
             if (!TryPlaceHeldProduct())
             {
