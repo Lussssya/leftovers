@@ -53,6 +53,10 @@ namespace Leftovers
         public float AngularSpeed { get; private set; }
         public float LastClosingSpeed { get; private set; }
         public bool IsHeld { get; private set; }
+        public bool IsMoving
+        {
+            get { return movingAutomatically || velocity != 0f; }
+        }
         public bool IsOpen
         {
             get

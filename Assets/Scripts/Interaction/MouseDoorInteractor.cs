@@ -23,8 +23,10 @@ namespace Leftovers
         Vector2 pendingMovement;
         Vector3 hoverPoint;
         Vector3 heldLocalPoint;
+        FridgeDoor microwaveToFollow;
         bool usingMicrowaveControls;
         bool dragging;
+        FirstPersonController firstPersonController;
 
         void Awake()
         {
@@ -32,6 +34,8 @@ namespace Leftovers
             {
                 interactionCamera = GetComponent<Camera>();
             }
+
+            firstPersonController = GetComponentInParent<FirstPersonController>();
         }
 
         ProductInteractor ingredients;
@@ -53,6 +57,8 @@ namespace Leftovers
                 Release(true);
                 return;
             }
+
+            FollowMicrowave();
 
             Vector2 pointer = Input.mousePosition;
             if (useCenterAim) pointer = interactionCamera.pixelRect.center;
@@ -140,6 +146,12 @@ namespace Leftovers
             usingMicrowaveControls = !followHandleArc && door.GetComponentInParent<Microwave>() != null;
             dragging = !usingMicrowaveControls;
             heldLocalPoint = door.transform.InverseTransformPoint(hoverPoint);
+            StopFollowingMicrowave();
+            if (usingMicrowaveControls && useCenterAim && firstPersonController != null)
+            {
+                microwaveToFollow = door;
+            }
+
             Vector3 localHandle = door.transform.InverseTransformPoint(Held.transform.position);
             Vector2 start = interactionCamera.WorldToScreenPoint(door.PointAtAngle(localHandle, 10f));
             Vector2 end = interactionCamera.WorldToScreenPoint(door.PointAtAngle(localHandle, 90f));
@@ -155,6 +167,33 @@ namespace Leftovers
             {
                 door.BeginHold();
             }
+        }
+
+        void FollowMicrowave()
+        {
+            if (microwaveToFollow == null || !microwaveToFollow.isActiveAndEnabled)
+            {
+                StopFollowingMicrowave();
+                return;
+            }
+
+            Vector3 point = microwaveToFollow.transform.TransformPoint(heldLocalPoint);
+            if (DistanceToObject(point) > reach + 0.5f)
+            {
+                StopFollowingMicrowave();
+                return;
+            }
+
+            firstPersonController.AimAtPoint(point);
+            if (Held == null && !microwaveToFollow.IsMoving)
+            {
+                StopFollowingMicrowave();
+            }
+        }
+
+        internal void StopFollowingMicrowave()
+        {
+            microwaveToFollow = null;
         }
 
         void DragHandle(Vector2 pointer)
@@ -263,6 +302,11 @@ namespace Leftovers
 
         void Release(bool cancelMomentum)
         {
+            if (cancelMomentum)
+            {
+                StopFollowingMicrowave();
+            }
+
             FridgeDoor door = null;
             if (Held != null)
             {

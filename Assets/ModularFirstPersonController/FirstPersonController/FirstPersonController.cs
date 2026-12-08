@@ -131,14 +131,20 @@ public class FirstPersonController : MonoBehaviour
 
     void ApplyMouseLook(float horizontal, float vertical)
     {
+        bool mouseMoved = horizontal != 0f || vertical != 0f;
         if (cabinets != null && cabinets.IsFollowingDrawer)
         {
-            if (horizontal == 0f && vertical == 0f)
+            if (!mouseMoved)
             {
                 return;
             }
 
             cabinets.StopFollowingDrawer();
+        }
+
+        if (mouseMoved && doors != null)
+        {
+            doors.StopFollowingMicrowave();
         }
 
         if (invertCamera) vertical = -vertical;
@@ -208,12 +214,17 @@ public class FirstPersonController : MonoBehaviour
 
         if (cameraCanMove && cabinets != null && cabinets.IsFollowingDrawer)
         {
-            AimAtDrawer(cabinets.DrawerAimPoint);
+            AimAtPoint(cabinets.DrawerAimPoint);
         }
     }
 
-    void AimAtDrawer(Vector3 point)
+    internal void AimAtPoint(Vector3 point)
     {
+        if (!isActiveAndEnabled || !cameraCanMove || IsPaused || playerCamera == null)
+        {
+            return;
+        }
+
         Transform view = playerCamera.transform;
         Vector3 direction = point - view.position;
         if (direction.sqrMagnitude < 0.000001f)
