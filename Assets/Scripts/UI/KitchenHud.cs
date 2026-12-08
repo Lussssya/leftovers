@@ -27,6 +27,8 @@ namespace Leftovers
 
         string feedbackMessage = "";
         float feedbackUntil;
+        const float wrongIngredientDuration = 1.4f;
+        float wrongIngredientUntil;
 
         public bool RoundCompleted { get; private set; }
         public event System.Action IngredientsDelivered;
@@ -59,6 +61,7 @@ namespace Leftovers
         GUIStyle labelStyle;
         GUIStyle productNameStyle;
         GUIStyle productControlStyle;
+        GUIStyle wrongIngredientStyle;
         GUIStyle requestStyle;
         GUIStyle fridgeWarningStyle;
         GUIStyle pauseHintStyle;
@@ -262,6 +265,10 @@ namespace Leftovers
                 !string.IsNullOrEmpty(feedbackMessage))
             {
                 DrawRequestFeedback();
+            }
+            if (Time.time < wrongIngredientUntil)
+            {
+                DrawWrongIngredient();
             }
 
             if (HasFridgeWarning())
@@ -487,7 +494,7 @@ namespace Leftovers
                 return false;
             }
 
-            if (!requestActive)
+            if (product.IsExtraFood || !requestActive)
             {
                 return true;
             }
@@ -506,6 +513,13 @@ namespace Leftovers
         public void NotifyRequestedProductPickedUp(ProductInteractable product)
         {
             feedbackUntil = 0f;
+            wrongIngredientUntil = 0f;
+
+            if (product != null && product.IsExtraFood)
+            {
+                wrongIngredientUntil = Time.time + wrongIngredientDuration;
+                return;
+            }
 
             if (!requestActive || !IsCurrentRequestedProduct(product)) return;
 
@@ -570,7 +584,7 @@ namespace Leftovers
 
         internal bool IsCurrentRequestedProduct(ProductInteractable product)
         {
-            if (!requestActive || product == null || currentRequestIndex < 0 ||
+            if (!requestActive || product == null || product.IsExtraFood || currentRequestIndex < 0 ||
                 currentRequestIndex >= RequestedProductCount)
             {
                 return false;
@@ -589,6 +603,26 @@ namespace Leftovers
         {
             feedbackMessage = message;
             feedbackUntil = Time.time + feedbackDuration;
+        }
+
+        void DrawWrongIngredient()
+        {
+            if (wrongIngredientStyle == null)
+            {
+                wrongIngredientStyle = new GUIStyle(GUI.skin.label);
+                wrongIngredientStyle.alignment = TextAnchor.MiddleCenter;
+                wrongIngredientStyle.fontSize = 26;
+                wrongIngredientStyle.fontStyle = FontStyle.Bold;
+                wrongIngredientStyle.normal.textColor = new Color32(255, 94, 94, 255);
+            }
+
+            float remaining = wrongIngredientUntil - Time.time;
+            float rise = (1f - remaining / wrongIngredientDuration) * 24f;
+            Rect bounds = new Rect(0f, Screen.height * .5f - 62f - rise, Screen.width, 38f);
+            Color previousColor = GUI.color;
+            GUI.color = new Color(1f, 1f, 1f, Mathf.Clamp01(remaining / .35f));
+            GUI.Label(bounds, "Wrong ingredient", wrongIngredientStyle);
+            GUI.color = previousColor;
         }
         
         [ContextMenu("Fail Request")]

@@ -10,7 +10,7 @@ namespace Leftovers
         {
             get
             {
-                if (HeldProduct == null || assemblyTable == null || interactionCamera == null)
+                if (HeldProduct == null || HeldProduct.IsExtraFood || assemblyTable == null || interactionCamera == null)
                 {
                     return false;
                 }
@@ -72,7 +72,7 @@ namespace Leftovers
 
         public string PrepControl()
         {
-            if (!NearPrepStation() || HeldProduct == null) return null;
+            if (HeldProduct == null || HeldProduct.IsExtraFood || !NearPrepStation()) return null;
             Ray aim;
             RaycastHit hit = PrepTarget(out aim);
             return sandwichAssembly.ActionPrompt(HeldProduct, hit, aim);
@@ -86,7 +86,7 @@ namespace Leftovers
 
         void InteractWithHeldProduct()
         {
-            if (NearPrepStation())
+            if (!HeldProduct.IsExtraFood && NearPrepStation())
             {
                 Physics.SyncTransforms();
                 Ray aim;

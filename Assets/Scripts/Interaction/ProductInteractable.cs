@@ -9,6 +9,7 @@ namespace Leftovers
         [SerializeField] string displayName = "Product";
         [SerializeField] float hoverPadding = 0.20f;
         [SerializeField] BoxCollider hoverArea;
+        [SerializeField] bool extraFood;
 
         [SerializeField] Transform[] spawnSurfaces;
         [SerializeField] float spawnForwardOffset;
@@ -37,6 +38,7 @@ namespace Leftovers
         internal event System.Action<ProductInteractable, Collision> DropContact;
 
         public bool IsHeld { get; private set; }
+        internal bool IsExtraFood { get { return extraFood; } }
 
         public string DisplayName
         {
