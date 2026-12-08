@@ -7,6 +7,9 @@ namespace Leftovers
         public ParticleSystem steam;
         public Renderer bread;
         public Material cookedMaterial;
+        public MeshFilter cheeseMesh;
+        public Material meltedCheeseMaterial;
+        public Mesh meltedCheeseMesh;
         public float heatedSeconds;
         public Vector3 steamOrigin;
         public bool IsCooked { get; private set; }
@@ -179,6 +182,22 @@ namespace Leftovers
             if (bread != null && cookedMaterial != null)
             {
                 bread.sharedMaterial = cookedMaterial;
+            }
+
+            if (cheeseMesh == null)
+            {
+                return;
+            }
+
+            if (meltedCheeseMesh != null)
+            {
+                cheeseMesh.sharedMesh = meltedCheeseMesh;
+            }
+
+            Renderer cheese = cheeseMesh.GetComponent<Renderer>();
+            if (cheese != null && meltedCheeseMaterial != null)
+            {
+                cheese.sharedMaterial = meltedCheeseMaterial;
             }
         }
     }

@@ -416,6 +416,7 @@ namespace Leftovers
             else if (step == Step.Cheese)
             {
                 PlaceLayer(held, cheese);
+                food.cheeseMesh = held.GetComponent<MeshFilter>();
                 sliceTops[0] = layerTop;
                 sliceTops[1] = layerTop;
                 step = Step.Fillings;

@@ -56,7 +56,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   steam: {fileID: 1449978023054413074}
   bread: {fileID: 78900013}
-  cookedMaterial: {fileID: 2100000, guid: 887f69e32b1eb6643b411505267668ba, type: 2}
+  cookedMaterial: {fileID: 2100000, guid: 284a442d393f4276bb8e09ab18b648bc, type: 2}
+  cheeseMesh: {fileID: 78900022}
+  meltedCheeseMaterial: {fileID: 2100000, guid: 7224dd7906d94b189f1ba8cf97cfa8db, type: 2}
+  meltedCheeseMesh: {fileID: 4300000, guid: c038c55e717341909bbce4d8c4091092, type: 2}
   heatedSeconds: 0
   steamOrigin: {x: 0, y: 0.068399645, z: 0}
 --- !u!65 &8867777677875298291
