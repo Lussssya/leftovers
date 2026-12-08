@@ -25662,10 +25662,13 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier:
   displayName: Toast
-  spawnForwardOffset: 0.15
-  randomSideSpawn: 0
-  spawnMargin: 0.025
+  spawnForwardOffset: -0.075
+  randomSideSpawn: 1
+  spawnMargin: 0.05
   spawnRotation: {x: 90, y: 0, z: 0}
+  spawnDepthVariation: 0.06
+  spawnYawVariation: 20
+  spawnCabinetOpenAngle: 30
   spawnSurfaces:
   - {fileID: 1900071010}
   - {fileID: 1900071011}

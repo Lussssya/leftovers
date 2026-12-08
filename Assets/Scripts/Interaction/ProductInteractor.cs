@@ -164,6 +164,12 @@ namespace Leftovers
             }
 
             ProductInteractable selectedProduct = TargetedProduct;
+            if (!selectedProduct.CanPickUp())
+            {
+                ClearTarget();
+                return;
+            }
+
             productInteractionFrame = Time.frameCount;
             if (holdPoint == null)
             {
@@ -366,8 +372,7 @@ namespace Leftovers
 
         bool IsValidMouseProduct(ProductInteractable product, Collider hitCollider)
         {
-            if (product == null || !product.isActiveAndEnabled || product.IsHeld
-                || !product.IsHoverArea(hitCollider))
+            if (product == null || !product.CanPickUp() || !product.IsHoverArea(hitCollider))
             {
                 return false;
             }
@@ -445,7 +450,7 @@ namespace Leftovers
             }
 
             ProductInteractable product = hit.collider.GetComponentInParent<ProductInteractable>();
-            if (product == null || !product.isActiveAndEnabled || product.IsHeld)
+            if (product == null || !product.CanPickUp())
             {
                 return null;
             }
@@ -500,7 +505,7 @@ namespace Leftovers
 
         bool IsCandidate(ProductInteractable product)
         {
-            if (product == null || !product.isActiveAndEnabled || product.IsHeld)
+            if (product == null || !product.CanPickUp())
             {
                 return false;
             }
@@ -527,7 +532,7 @@ namespace Leftovers
 
         bool IsImmediatelyValid(ProductInteractable product)
         {
-            if (product == null || !product.isActiveAndEnabled || product.IsHeld)
+            if (product == null || !product.CanPickUp())
             {
                 return false;
             }

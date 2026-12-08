@@ -4,6 +4,8 @@ namespace Leftovers
 {
     public class ProductInteractable : MonoBehaviour
     {
+        const float CabinetRevealAngle = 8f;
+
         [SerializeField] string displayName = "Product";
         [SerializeField] float hoverPadding = 0.20f;
         [SerializeField] BoxCollider hoverArea;
@@ -15,7 +17,13 @@ namespace Leftovers
         [SerializeField] float spawnMargin;
         [SerializeField] float[] spawnHorizontalOffsets;
         [SerializeField] float spawnAvailableHeight;
+        [SerializeField] float spawnDepthVariation;
+        [SerializeField] float spawnYawVariation;
+        [SerializeField] float spawnCabinetOpenAngle;
         Transform originalParent;
+        Transform placedSpawnSurface;
+        CabinetPart[] spawnCabinetParts;
+        Renderer spawnCabinetRenderer;
 
         Collider[] productColliders;
         bool[] colliderEnabledStates;
@@ -56,7 +64,13 @@ namespace Leftovers
             if (spawnSurfaces == null || spawnSurfaces.Length == 0) return;
             if (originalParent != null && originalParent.GetComponent<ProductHidingSpot>() != null) return;
 
-            int surfaceIndex = ProductSpawnHistory.ChooseLocation(this, spawnSurfaces);
+            Transform[] availableSurfaces = spawnSurfaces;
+            if (spawnCabinetOpenAngle > 0f)
+            {
+                availableSurfaces = FindAvailableCabinetSurfaces();
+            }
+
+            int surfaceIndex = ProductSpawnHistory.ChooseLocation(this, availableSurfaces);
             if (surfaceIndex >= 0)
             {
                 float horizontalOffset = 0f;
@@ -65,8 +79,40 @@ namespace Leftovers
                     horizontalOffset = spawnHorizontalOffsets[surfaceIndex];
                 }
 
-                PlaceOnSpawnSurface(spawnSurfaces[surfaceIndex], horizontalOffset);
+                PlaceOnSpawnSurface(availableSurfaces[surfaceIndex], horizontalOffset);
             }
+        }
+
+        Transform[] FindAvailableCabinetSurfaces()
+        {
+            Transform[] availableSurfaces = new Transform[spawnSurfaces.Length];
+            bool foundAvailableSurface = false;
+            for (int i = 0; i < spawnSurfaces.Length; i++)
+            {
+                Transform surface = spawnSurfaces[i];
+                if (surface == null || HasOtherShelfProduct(surface.parent)) continue;
+
+                availableSurfaces[i] = surface;
+                foundAvailableSurface = true;
+            }
+
+            if (foundAvailableSurface) return availableSurfaces;
+            return spawnSurfaces;
+        }
+
+        bool HasOtherShelfProduct(Transform cabinet)
+        {
+            if (cabinet == null) return false;
+
+            foreach (ProductInteractable product in cabinet.GetComponentsInChildren<ProductInteractable>())
+            {
+                if (product == this || !product.isActiveAndEnabled) continue;
+
+                CabinetPart part = product.GetComponentInParent<CabinetPart>();
+                if (part == null || !part.slidesOut) return true;
+            }
+
+            return false;
         }
 
         void PlaceOnSpawnSurface(Transform surface, float horizontalOffset)
@@ -77,8 +123,23 @@ namespace Leftovers
             Renderer productRenderer = GetComponent<Renderer>();
             if (surfaceRenderer == null || productRenderer == null) return;
 
-            transform.rotation = Quaternion.Euler(spawnRotation);
+            Quaternion rotation = Quaternion.Euler(spawnRotation);
+            if (spawnYawVariation > 0f)
+            {
+                float yaw = Random.Range(-spawnYawVariation, spawnYawVariation);
+                rotation = Quaternion.AngleAxis(yaw, surface.up) * rotation;
+            }
+
+            transform.rotation = rotation;
             transform.SetParent(surface, true);
+            if (spawnCabinetOpenAngle > 0f && surface.parent != null)
+            {
+                placedSpawnSurface = surface;
+                spawnCabinetParts = surface.parent.GetComponentsInChildren<CabinetPart>();
+                spawnCabinetRenderer = productRenderer;
+                UpdateSpawnVisibility();
+            }
+
             Bounds shelf = GetBoundsOnSurface(surfaceRenderer, surface);
             Bounds product = GetBoundsOnSurface(productRenderer, surface);
             float margin = Mathf.Max(0f, spawnMargin);
@@ -98,14 +159,20 @@ namespace Leftovers
             horizontalOffset = Mathf.Clamp(horizontalOffset, -horizontalRoom, horizontalRoom);
             if (randomSideSpawn)
             {
-                horizontalOffset = horizontalRoom;
-                if (Random.Range(0, 2) == 0) horizontalOffset = -horizontalRoom;
+                horizontalOffset = horizontalRoom * Random.Range(0.45f, 0.8f);
+                if (Random.Range(0, 2) == 0) horizontalOffset = -horizontalOffset;
+            }
+
+            float forwardOffset = spawnForwardOffset;
+            if (spawnDepthVariation > 0f)
+            {
+                forwardOffset += Random.Range(-spawnDepthVariation, spawnDepthVariation);
             }
 
             Vector3 position = shelf.center;
             position.x += horizontalOffset;
             position.y = shelf.max.y + product.extents.y;
-            position.z += Mathf.Clamp(spawnForwardOffset, -depthRoom, depthRoom);
+            position.z += Mathf.Clamp(forwardOffset, -depthRoom, depthRoom);
             transform.position += surface.rotation * (position - product.center);
         }
 
@@ -181,9 +248,46 @@ namespace Leftovers
             return hoverArea != null && candidate == hoverArea;
         }
 
+        internal bool CanPickUp()
+        {
+            return isActiveAndEnabled && !IsHeld && IsSpawnCabinetOpen(spawnCabinetOpenAngle);
+        }
+
+        void LateUpdate()
+        {
+            UpdateSpawnVisibility();
+        }
+
+        void UpdateSpawnVisibility()
+        {
+            if (spawnCabinetRenderer == null) return;
+
+            float revealAngle = Mathf.Min(CabinetRevealAngle, spawnCabinetOpenAngle);
+            spawnCabinetRenderer.forceRenderingOff = !IsSpawnCabinetOpen(revealAngle);
+        }
+
+        bool IsSpawnCabinetOpen(float openingAngle)
+        {
+            if (spawnCabinetParts == null || transform.parent != placedSpawnSurface)
+            {
+                return true;
+            }
+
+            bool hasCabinetDoor = false;
+            foreach (CabinetPart part in spawnCabinetParts)
+            {
+                if (part == null || part.slidesOut) continue;
+
+                hasCabinetDoor = true;
+                if (part.OpenAmount >= openingAngle) return true;
+            }
+
+            return !hasCabinetDoor;
+        }
+
         public void PickUp(Transform holdPoint)
         {
-            if (!isActiveAndEnabled || IsHeld || holdPoint == null)
+            if (holdPoint == null || !CanPickUp())
             {
                 return;
             }
