@@ -25,7 +25,6 @@ namespace Leftovers
     {
         public const float LoudThreshold = .7f;
         internal const float QuietThreshold = 0.3f;
-        const float QuietWinThreshold = 0.35f;
         const float RecoveryMultiplierAboveQuiet = 1.25f;
         const float FirstSlamWarningLevel = 0.92f;
         const float FirstSlamWarningSeconds = 1.25f;
@@ -64,16 +63,6 @@ namespace Leftovers
         public NoiseCause LossCause { get; private set; }
 
         public float PeakNoise { get; private set; }
-
-        public int StarsForWin
-        {
-            get
-            {
-                if (PeakNoise < QuietWinThreshold) return 3;
-                if (PeakNoise < LoudThreshold) return 2;
-                return 1;
-            }
-        }
 
         public float NormalizedNoise
         {
