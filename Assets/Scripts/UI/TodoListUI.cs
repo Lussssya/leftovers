@@ -30,7 +30,7 @@ namespace Leftovers
             "Bring ingredients to the table",
             "Assemble the sandwich",
             "Put sandwich in microwave",
-            "Heat the sandwich",
+            "Open the door when the timer hits zero",
             "Take out the sandwich"
         };
 

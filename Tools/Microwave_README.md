@@ -13,13 +13,9 @@ the camera is centered. The sandwich plate starts on a shelf inside the fridge.
    Escape also drops the plate. Solid doors and walls stop dragging.
 3. Close the door. The plate and sandwich spin and the physical display counts
    down from 00:05. The inside light stays off while cooking.
-4. Open with more than two seconds left: cooking and spinning pause. Close to
-   resume the same food's remaining cooking time.
-5. Open with two seconds or less left: the sandwich becomes cooked, the cavity
-   vents steam, and the sandwich starts steaming. You can take the hot plate
-   out of the microwave; its steam follows it.
-6. Let the timer reach zero: the motor stops, the microwave beeps, and the
-   inside light turns on. Opening releases the chamber steam.
+4. If you open the door early, the sandwich stays uncooked. Close the door to start the full five seconds again.
+5. When the timer reaches zero, open the door. The cooked sandwich releases steam. Open the door wide enough to take out the plate.
+6. If the door stays closed past zero, the alarm adds a quarter of the bar. The player loses if the bar fills.
 7. Remove the food and close the empty microwave: the light turns off and it
    stays idle. Stop and restart Play mode for a fresh raw sandwich.
 
@@ -28,12 +24,12 @@ Gentle and slammed closes use the same hinge and impact-speed detection as
 the fridge, with the user's recorded microwave opening, closing, and slam clips.
 Closing loaded uncooked food plays the closing clip first, then starts cooking
 after 0.22 seconds with one quieter short beep. The full four-beep
-completion recording plays once when the timer reaches zero. Closing empty
+completion recording plays once if the door stays closed past zero. Closing empty
 or already cooked food does not beep or start the motor. A slam also shakes the microwave.
 
 ## Tuning
 
-On Microwave_Interactive / Microwave: Cooking Seconds, Cooked Window,
+On Microwave_Interactive / Microwave: Cooking Seconds,
 Light Delay, Plate Speed, Steam Seconds, and Steam Rate (32 particles/second). Start Delay separates closure from the beep.
 Cooking sound / AudioSource controls the fuller motor/fan hum; Volume defaults
 to 0.7. The start cue is a 0.14-second excerpt of the first completion tone.

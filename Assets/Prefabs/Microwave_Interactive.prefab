@@ -8027,7 +8027,6 @@ MonoBehaviour:
   startBeep: {fileID: 8300000, guid: e74a0d763b048444aadf44a72957872a, type: 3}
   startDelay: 0.22
   cookingSeconds: 5
-  cookedWindow: 2
   lightDelay: 0.42
   plateSpeed: 38
   steamSeconds: 2.5

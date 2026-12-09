@@ -1026,6 +1026,10 @@ MonoBehaviour:
   - {fileID: 726270918}
   - {fileID: 1826343813}
   - {fileID: 2098692564}
+  floorCreakSources:
+  - {fileID: 726270918}
+  - {fileID: 1826343813}
+  - {fileID: 2098692564}
   maximumNoise: 100
   recoveryPerSecond: 8
   movementNoisePerMeter: 4

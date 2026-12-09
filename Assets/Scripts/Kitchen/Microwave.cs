@@ -2,6 +2,7 @@ using UnityEngine;
 
 namespace Leftovers
 {
+    [DefaultExecutionOrder(26)] // Read this frame's input from MouseDoorInteractor.
     public class Microwave : MonoBehaviour
     {
         public FridgeDoor door;
@@ -20,7 +21,6 @@ namespace Leftovers
         public AudioClip startBeep;
         public float startDelay = 0.22f;
         public float cookingSeconds = 5f;
-        public float cookedWindow = 2f;
         public float lightDelay = 0.12f;
         public float plateSpeed = 38f;
         public float steamSeconds = 1.5f;
@@ -40,6 +40,7 @@ namespace Leftovers
         float steamParticles;
         bool lightIsOn;
         float closedWait;
+        bool finishAlarmPending;
         bool alarmPlaying;
         float[] beepLevels;
 
@@ -75,7 +76,7 @@ namespace Leftovers
                 return;
             }
 
-            bool opened = door.Angle > 0f;
+            bool opened = door.Angle > 0f || door.IsOpeningFromClosed;
             if (opened != IsOpen)
             {
                 IsOpen = opened;
@@ -101,6 +102,12 @@ namespace Leftovers
             }
 
             bool wasCooking = IsCooking;
+            // Give the player one input frame at zero before sounding the alarm.
+            if (finishAlarmPending)
+            {
+                finishAlarmPending = false;
+                if (!IsOpen) SoundFinishAlarm();
+            }
             float previousWait = closedWait;
             if (IsOpen || food == null || food.IsHeld || food.IsCooked)
             {
@@ -122,12 +129,16 @@ namespace Leftovers
                 {
                     cookingTime = Mathf.Max(0f, closedWait - startDelay);
                 }
-                food.heatedSeconds += cookingTime;
+                food.heatedSeconds = Mathf.Min(cookingSeconds, food.heatedSeconds + cookingTime);
                 RemainingSeconds = Mathf.Max(0f, cookingSeconds - food.heatedSeconds);
                 turntable.Rotate(Vector3.up, plateSpeed * cookingTime, Space.Self);
                 if (RemainingSeconds == 0f)
                 {
-                    FinishCooking();
+                    IsCooking = false;
+                    IsFinished = true;
+                    food.Cook();
+                    SetLight(true);
+                    finishAlarmPending = true;
                 }
             }
             else if (food == null)
@@ -167,35 +178,37 @@ namespace Leftovers
                 return;
             }
 
-            if (food.heatedSeconds >= Mathf.Max(0f, cookingSeconds - cookedWindow))
+            if (!food.IsCooked)
             {
-                food.Cook();
+                ResetUnfinishedCycle();
+                return;
             }
-            if (food.IsCooked)
+            food.ShowSteam();
+            steamTime = steamSeconds;
+            steamParticles = 0f;
+            if (chamberSteam != null)
             {
-                food.ShowSteam();
-                steamTime = steamSeconds;
-                steamParticles = 0f;
-                if (chamberSteam != null)
+                chamberSteam.transform.position = food.SteamPosition();
+                chamberSteam.Play();
+                int count = chamberSteam.GetParticles(steamPuffs);
+                for (int i = 0; i < count; i++)
                 {
-                    chamberSteam.transform.position = food.SteamPosition();
-                    chamberSteam.Play();
-                    int count = chamberSteam.GetParticles(steamPuffs);
-                    for (int i = 0; i < count; i++)
-                    {
-                        steamPuffs[i].velocity = transform.forward * 0.32f;
-                    }
-                    chamberSteam.SetParticles(steamPuffs, count);
+                    steamPuffs[i].velocity = transform.forward * 0.32f;
                 }
+                chamberSteam.SetParticles(steamPuffs, count);
             }
         }
 
-        void FinishCooking()
+        void ResetUnfinishedCycle()
         {
-            IsCooking = false;
-            IsFinished = true;
-            food.Cook();
-            SetLight(true);
+            closedWait = 0f;
+            food.heatedSeconds = 0f;
+            RemainingSeconds = cookingSeconds;
+            trappedSteam = 0f;
+        }
+
+        void SoundFinishAlarm()
+        {
             if (beepSource != null && beep != null)
             {
                 PrepareAlarm();
@@ -204,6 +217,8 @@ namespace Leftovers
                 beepSource.Play();
                 alarmPlaying = true;
             }
+            KitchenNoise noise = FindObjectOfType<KitchenNoise>();
+            if (noise != null) noise.MicrowaveAlarm();
         }
 
         void PrepareAlarm()
@@ -334,6 +349,7 @@ namespace Leftovers
         void OnDisable()
         {
             IsCooking = false;
+            if (food != null && !food.IsCooked) ResetUnfinishedCycle();
             alarmPlaying = false;
             if (beepSource != null) beepSource.Stop();
             UpdateAlarm();

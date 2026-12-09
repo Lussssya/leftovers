@@ -106,11 +106,15 @@ namespace Leftovers
             {
                 PlayOneShot(openingClip, openingVolume, NoiseCause.CabinetOpening);
             }
-            else if (kind == DoorSoundKind.GentleClose || kind == DoorSoundKind.Slam)
+            else if (kind == DoorSoundKind.GentleClose)
             {
-                NoiseCause cause = NoiseCause.CabinetClosing;
-                if (kind == DoorSoundKind.Slam) cause = NoiseCause.ShelfDoorSlam;
-                PlayOneShot(closingClip, closingVolume, cause, kind == DoorSoundKind.Slam);
+                float force = Mathf.InverseLerp(0f, door.SlamSpeed, door.LastClosingSpeed);
+                PlayOneShot(closingClip, closingVolume * Mathf.Lerp(0.25f, 0.75f, force), NoiseCause.CabinetClosing);
+            }
+            else if (kind == DoorSoundKind.Slam)
+            {
+                float force = Mathf.InverseLerp(door.SlamSpeed, door.fullImpactSpeed, door.LastClosingSpeed);
+                PlayOneShot(closingClip, Mathf.Clamp01(closingVolume * Mathf.Lerp(1.75f, 2.75f, force)), NoiseCause.ShelfDoorSlam, true);
             }
         }
 

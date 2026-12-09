@@ -27,6 +27,10 @@ namespace Leftovers
         public const float LoudThreshold = .7f;
         internal const float QuietThreshold = 0.3f;
         const float RecoveryMultiplierAboveQuiet = 1.25f;
+        const float FloorCreakNoiseMultiplier = 0.8f;
+        const float CabinetMovementNoiseMultiplier = 0.5f;
+        const float MicrowaveBeepNoiseMultiplier = 0.5f;
+        const float MicrowaveAlarmBarFraction = 0.25f;
         const float FirstSlamWarningLevel = 0.92f;
         const float FirstSlamWarningSeconds = 1.25f;
 
@@ -195,6 +199,7 @@ namespace Leftovers
                 return loudness;
             }
 
+            float sensitivity = Mathf.Max(0f, soundSensitivity);
             foreach (AudioSource source in kitchenSounds)
             {
                 if (source == null || source == snoringSource || !source.isPlaying || source.mute)
@@ -209,14 +214,29 @@ namespace Leftovers
                     continue;
                 }
 
-                if (source.volume > loudness)
+                NoiseCause sourceCause = GetNoiseCause(source);
+                float sourceLoudness = source.volume * sensitivity;
+                if (sourceCause == NoiseCause.FloorCreak)
                 {
-                    loudness = source.volume;
-                    cause = GetNoiseCause(source);
+                    sourceLoudness = Mathf.Clamp01(sourceLoudness) * FloorCreakNoiseMultiplier;
+                }
+                else if (sourceCause == NoiseCause.MicrowaveBeep)
+                {
+                    sourceLoudness = Mathf.Clamp01(sourceLoudness) * MicrowaveBeepNoiseMultiplier;
+                }
+                else if (sourceCause == NoiseCause.CabinetCreak || sourceCause == NoiseCause.DrawerSliding)
+                {
+                    sourceLoudness = Mathf.Clamp01(sourceLoudness) * CabinetMovementNoiseMultiplier;
+                }
+
+                if (sourceLoudness > loudness)
+                {
+                    loudness = sourceLoudness;
+                    cause = sourceCause;
                 }
             }
 
-            return Mathf.Clamp01(loudness * Mathf.Max(0f, soundSensitivity));
+            return Mathf.Clamp01(loudness);
         }
 
         NoiseCause GetNoiseCause(AudioSource source)
@@ -294,10 +314,11 @@ namespace Leftovers
             if (kind != DoorSoundKind.Slam)
             {
                 CabinetPart cabinet = door.GetComponent<CabinetPart>();
-                if (cabinet != null && cabinet.hingedDoor == door &&
-                    (IsQuietCabinet(cabinet) || IsCabinetSoundMeasured(cabinet, kind == DoorSoundKind.Movement)))
+                if (cabinet != null && cabinet.hingedDoor == door)
                 {
-                    return;
+                    bool movement = kind == DoorSoundKind.Movement;
+                    if (IsQuietCabinet(cabinet) || IsCabinetSoundMeasured(cabinet, movement)) return;
+                    if (movement) amount *= CabinetMovementNoiseMultiplier;
                 }
 
                 AddNoise(amount);
@@ -367,6 +388,11 @@ namespace Leftovers
         public void AddPlateBreakNoise()
         {
             AddNoise(plateBreakNoise, NoiseCause.PlateBroken);
+        }
+
+        public void MicrowaveAlarm()
+        {
+            AddNoise(Mathf.Max(1f, maximumNoise) * MicrowaveAlarmBarFraction, NoiseCause.MicrowaveBeep);
         }
 
         public void AddNoise(float amount)
