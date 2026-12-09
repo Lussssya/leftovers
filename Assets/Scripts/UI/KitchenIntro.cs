@@ -180,9 +180,8 @@ namespace Leftovers
             menu.Add(caption);
             Button play = new Button(Play) { text = "PLAY" };
             Button options = new Button(OpenOptions) { text = "OPTIONS", name = "Options" };
-            Button help = new Button(OpenHelp) { text = "HELP", name = "Help" };
             Button exit = new Button(ExitGame) { text = "EXIT", name = "Exit" };
-            foreach (Button button in new Button[] {play, options, help, exit})
+            foreach (Button button in new Button[] {play, options, exit})
             {
                 button.style.height = 46; button.style.marginBottom = 8;
                 button.style.backgroundColor = new Color(.08f,.1f,.12f,.9f);

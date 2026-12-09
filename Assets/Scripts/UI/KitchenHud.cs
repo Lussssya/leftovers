@@ -135,6 +135,8 @@ namespace Leftovers
 
         Renderer FindHandleRenderer()
         {
+            if (BedroomSecrets.Instance != null && BedroomSecrets.Instance.Hovered != null)
+                return BedroomSecrets.Instance.Hovered;
             if (doorInteractor != null && doorInteractor.isActiveAndEnabled)
             {
                 FridgeDoorHandle handle = doorInteractor.Held;
@@ -227,6 +229,7 @@ namespace Leftovers
 
         void OnGUI()
         {
+            if (RestartTransition.IsRunning) return;
             if (IsGamePaused())
             {
                 return;
@@ -274,6 +277,11 @@ namespace Leftovers
                 return;
             }
 
+            if (BedroomSecrets.Instance != null && BedroomSecrets.Instance.Hovered != null)
+            {
+                DrawInteractionPrompt("Open " + BedroomSecrets.Instance.DoorName, "LMB");
+                return;
+            }
             if (productInteractor.HeldProduct != null)
             {
                 if (cabinetInteractor != null && (cabinetInteractor.Held != null ||
@@ -567,7 +575,7 @@ namespace Leftovers
 
         void UpdatePauseMenu(bool paused)
         {
-            if (!paused || !CanPauseGame())
+            if (RestartTransition.IsRunning || !paused || !CanPauseGame())
             {
                 HidePauseMenu();
                 return;
