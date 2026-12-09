@@ -212,8 +212,7 @@ namespace Leftovers
                 return;
             }
 
-            bool buttonHeld = Input.GetMouseButton(0);
-            if (!buttonHeld && !usingMicrowaveControls)
+            if (!Input.GetMouseButton(0))
             {
                 Release(false);
                 return;
@@ -221,6 +220,8 @@ namespace Leftovers
 
             if (followHandleArc)
             {
+                if (pointer == lastPointer) return;
+                lastPointer = pointer;
                 door.HoldAtAngle(FindPointerAngle(door, pointer));
                 return;
             }
@@ -228,10 +229,6 @@ namespace Leftovers
             bool relativeInput = useCenterAim || (usingMicrowaveControls && Cursor.lockState == CursorLockMode.Locked);
             Vector2 movement = ReadMouseMovement(pointer, relativeInput);
             UpdateDrag(door, movement);
-            if (!buttonHeld)
-            {
-                Release(false);
-            }
         }
 
         void UpdateDrag(FridgeDoor door, Vector2 movement)
@@ -328,10 +325,6 @@ namespace Leftovers
                     closeAssistAngle = 12f;
                 }
                 door.EndHold(cancelMomentum, closeAssistAngle);
-            }
-            else if (!cancelMomentum)
-            {
-                door.ToggleGently(0.8f);
             }
         }
 

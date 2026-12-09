@@ -277,13 +277,7 @@ namespace Leftovers
 
                 if (handle != null && handle.Door != null)
                 {
-                    string doorName = GetDoorName(handle.Door);
-                    string control = "[Hold LMB] Drag";
-                    if (doorName == "Microwave")
-                    {
-                        control = "Click or drag";
-                    }
-                    DrawProductPrompt(doorName, control);
+                    DrawProductPrompt(GetDoorName(handle.Door), "[Hold LMB] Drag");
                     return;
                 }
             }
@@ -299,11 +293,7 @@ namespace Leftovers
                 if (part != null)
                 {
                     string partName = part.slidesOut ? "Drawer" : "Cabinet";
-                    string control = "Click to open";
-                    if (part.CanClose)
-                    {
-                        control = "Drag to close";
-                    }
+                    string control = part.CanClose ? "Drag to close" : "Drag to open";
                     DrawProductPrompt(partName, control);
                 }
             }

@@ -144,10 +144,7 @@ MonoBehaviour:
   walkSpeed: 5
   maxVelocityChange: 10
   isWalking: 0
-  enableSprint: 1
   unlimitedSprint: 1
-  sprintKey: 304
-  sprintSpeed: 7
   sprintDuration: 5
   sprintCooldown: 0.5
   sprintFOV: 80
@@ -161,7 +158,7 @@ MonoBehaviour:
   enableJump: 1
   jumpKey: 32
   jumpPower: 5
-  enableCrouch: 1
+  enableCrouch: 0
   holdToCrouch: 1
   crouchKey: 306
   crouchHeight: 0.75

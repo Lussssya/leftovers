@@ -30,7 +30,6 @@ namespace Leftovers
         Vector2 pendingMovement;
         Vector3 heldLocalPoint;
         bool dragging;
-        bool movedSinceGrab;
         ProductInteractor ingredients;
         CabinetPart[] cabinetParts;
 
@@ -183,7 +182,6 @@ namespace Leftovers
             lastPointer = pointer;
             pendingMovement = Vector2.zero;
             dragging = false;
-            movedSinceGrab = false;
             dragAxis = GetDragAxis(part);
         }
 
@@ -232,11 +230,12 @@ namespace Leftovers
                 return;
             }
 
-            UpdateDrag(ReadMouseMovement());
             if (!Input.GetMouseButton(0))
             {
                 Release();
+                return;
             }
+            UpdateDrag(ReadMouseMovement());
         }
 
         Vector2 ReadMouseMovement()
@@ -260,11 +259,6 @@ namespace Leftovers
             {
                 pendingMovement += movement;
                 float threshold = Mathf.Clamp(viewHeight * 0.012f, 8f, 18f);
-                if (pendingMovement.sqrMagnitude >= threshold * threshold)
-                {
-                    movedSinceGrab = true;
-                }
-
                 if (heldPart.slidesOut && Mathf.Abs(dragAxis.x) > 0.7f &&
                     Mathf.Abs(pendingMovement.y) >= threshold &&
                     Mathf.Abs(pendingMovement.y) > 2f * Mathf.Abs(pendingMovement.x))
@@ -322,10 +316,6 @@ namespace Leftovers
             if (dragging)
             {
                 heldPart.EndHold(cancelMomentum);
-            }
-            else if (!cancelMomentum && !movedSinceGrab)
-            {
-                heldPart.Click();
             }
 
             heldPart = null;

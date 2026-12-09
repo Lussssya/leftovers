@@ -245,26 +245,6 @@ namespace Leftovers
             drawerCloseFeedback = false;
         }
 
-        public void Click()
-        {
-            if (CanClose)
-            {
-                return;
-            }
-
-            if (hingedDoor != null)
-            {
-                hingedDoor.ToggleGently();
-                return;
-            }
-
-            Initialize();
-            isHeld = false;
-            ResetDrawerMotion();
-            drawerCloseFeedback = slidesOut;
-            targetOpen = maximumOpen;
-        }
-
         public Vector3 PointAtOpen(Vector3 localPoint, float amount)
         {
             if (hingedDoor != null)

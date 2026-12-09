@@ -36863,13 +36863,10 @@ MonoBehaviour:
   playerCanMove: 1
   walkSpeed: 3
   maxVelocityChange: 20
-  enableSprint: 1
-  sprintKey: 304
-  sprintSpeed: 4.5
   enableJump: 0
   jumpKey: 32
   jumpPower: 4
-  enableCrouch: 1
+  enableCrouch: 0
   holdToCrouch: 1
   crouchKey: 306
   crouchHeight: 0.6

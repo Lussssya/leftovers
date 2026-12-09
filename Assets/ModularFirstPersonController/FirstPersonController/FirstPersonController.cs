@@ -15,13 +15,10 @@ public class FirstPersonController : MonoBehaviour
     public bool playerCanMove = true;
     public float walkSpeed = 3f;
     public float maxVelocityChange = 20f;
-    public bool enableSprint = true;
-    public KeyCode sprintKey = KeyCode.LeftShift;
-    public float sprintSpeed = 4.5f;
     public bool enableJump;
     public KeyCode jumpKey = KeyCode.Space;
     public float jumpPower = 4f;
-    public bool enableCrouch = true;
+    public bool enableCrouch;
     public bool holdToCrouch = true;
     public KeyCode crouchKey = KeyCode.LeftControl;
     public float crouchHeight = .6f;
@@ -54,7 +51,6 @@ public class FirstPersonController : MonoBehaviour
     bool pausedByFocusLoss;
     bool isCrouched;
     bool interacting;
-    bool sprinting;
     bool jumpRequested;
     bool skipLook = true;
     Vector3 previousStepPosition;
@@ -113,7 +109,6 @@ public class FirstPersonController : MonoBehaviour
         movement = Vector2.zero;
         if (playerCanMove && !interacting)
             movement = Vector2.ClampMagnitude(new Vector2(Input.GetAxisRaw("Horizontal"),Input.GetAxisRaw("Vertical")),1f);
-        sprinting = enableSprint && !interacting && Input.GetKey(sprintKey);
 
         bool crouch = false;
         if (enableCrouch)
@@ -163,7 +158,6 @@ public class FirstPersonController : MonoBehaviour
             return;
         }
         float speed = walkSpeed;
-        if (sprinting) speed = sprintSpeed;
         if (isCrouched) speed = walkSpeed * speedReduction;
         Vector3 target = (transform.right * movement.x + transform.forward * movement.y) * speed;
         Vector3 current = new Vector3(rb.velocity.x,0f,rb.velocity.z);
