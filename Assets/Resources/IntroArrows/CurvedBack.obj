@@ -1,6 +1,5 @@
 # Blender 5.2.2 LTS
 # www.blender.org
-mtllib CurvedBack.mtl
 o CurvedBack
 v -0.753666 0.035981 -0.215482
 v -0.727455 0.000000 -0.240241

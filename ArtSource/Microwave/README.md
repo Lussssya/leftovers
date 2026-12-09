@@ -26,4 +26,5 @@ A soft fill light in the flow scene shows the enamel and matches the fridge styl
 Tools/Blender contains the texture generator, Blender modeling script and Unity
 installation script. The installation script is a one-time migration for a
 fresh copy of the previous prefab, not a tool to rerun on the finished prefab.
-Checks/results.txt records the successful isolated Unity Play-mode run.
+Tools/Blender/Checks/results.txt records the isolated Unity Play-mode run.
+The flow scene uses the shared checks in Tools/DoorCorrectionChecks.

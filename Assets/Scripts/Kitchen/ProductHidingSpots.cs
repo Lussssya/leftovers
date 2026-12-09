@@ -13,24 +13,7 @@ namespace Leftovers
         [SerializeField] ProductHidingSpot[] extraFridgeSpots;
         [SerializeField] ProductHidingSpot[] extraCabinetSpots;
 
-        Transform[] originalParents;
-        Vector3[] originalScales;
         bool placedRoundProducts;
-
-        void Awake()
-        {
-            originalParents = new Transform[products.Length];
-            originalScales = new Vector3[products.Length];
-
-            for (int i = 0; i < products.Length; i++)
-            {
-                if (products[i] != null)
-                {
-                    originalParents[i] = products[i].transform.parent;
-                    originalScales[i] = products[i].transform.localScale;
-                }
-            }
-        }
 
         public void PlaceProductsForRound(string[] requestedNames)
         {
@@ -165,20 +148,6 @@ namespace Leftovers
         {
             int productIndex = FindProductIndex(product.DisplayName);
             return productIndex < 0 || products[productIndex] == product;
-        }
-
-        public void StoreProduct(ProductInteractable product)
-        {
-            for (int i = 0; i < products.Length; i++)
-            {
-                if (products[i] == product)
-                {
-                    product.gameObject.SetActive(false);
-                    product.transform.SetParent(originalParents[i], true);
-                    product.transform.localScale = originalScales[i];
-                    return;
-                }
-            }
         }
 
         bool IsRequested(ProductInteractable product, string[] requestedNames)

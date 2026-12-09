@@ -41962,8 +41962,6 @@ MonoBehaviour:
   helpCameraOffset: {x: 0, y: 0.9, z: 1.35}
   menuSettleSeconds: 0.15
   backArrowOpacity: 0.7
-  backArrowSize: 0.4
-  playBackArrowViewport: {x: 0.12, y: 0.5, z: 0.65}
   stepBackArrowViewport: {x: 0.18, y: 0.28, z: 0.65}
   playArrowPosition: {x: 3.726132, y: 2.399229, z: 1.566865}
   playArrowRotation: {x: 5.014, y: 107.23, z: 0}

@@ -185,43 +185,6 @@ namespace Leftovers
             }
         }
 
-        public void Toggle()
-        {
-            if (IsOpen)
-            {
-                Close();
-            }
-            else
-            {
-                Open();
-            }
-        }
-
-        public void ToggleGently(float openAngle = -1f)
-        {
-            if (openAngle >= 0f && !movingAutomatically)
-            {
-                if (Angle >= openAngle)
-                {
-                    Close();
-                }
-                else
-                {
-                    Open();
-                }
-            }
-            else
-            {
-                Toggle();
-            }
-            gentleToggle = true;
-        }
-
-        public void Open()
-        {
-            MoveToAngle(maximumAngle);
-        }
-
         public void Close()
         {
             MoveToAngle(0f);

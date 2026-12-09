@@ -51,11 +51,6 @@ namespace Leftovers
 
         float tossTime;
 
-        public bool IsHeld => isHeld;
-        public bool IsAirborne => isAirborne;
-        public bool IsFlipped => isFlipped;
-        public bool HasFailed => hasFailed;
-
         void Awake()
         {
             body = GetComponent<Rigidbody>();

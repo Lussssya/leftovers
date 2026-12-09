@@ -17,7 +17,6 @@ namespace Leftovers
         public FridgeDoorHandle Held { get; private set; }
         public bool HoldingMicrowave { get { return Held != null && usingMicrowaveControls; } }
         public Vector2 DragAxis { get; private set; } = Vector2.right;
-        public Camera InteractionCamera { get { return interactionCamera; } }
 
         Vector2 lastPointer;
         Vector2 pendingMovement;
@@ -288,13 +287,8 @@ namespace Leftovers
 
         float DistanceToObject(Vector3 point)
         {
-            Vector3 origin = interactionCamera.transform.position;
-            if (interactionOrigin != null)
-            {
-                origin = interactionOrigin.position;
-            }
-
-            return Vector3.Distance(origin, point);
+            Transform origin = interactionOrigin != null ? interactionOrigin : interactionCamera.transform;
+            return Vector3.Distance(origin.position, point);
         }
 
         void Release(bool cancelMomentum)

@@ -65,16 +65,12 @@ namespace Leftovers
         public Vector3 helpCameraOffset = new Vector3(0f, .9f, 1.35f);
         [Min(0f)] public float menuSettleSeconds = .15f;
         [Range(0f, 1f)] public float backArrowOpacity = .7f;
-        [Min(.1f)] public float backArrowSize = .7f;
-        public Vector3 playBackArrowViewport = new Vector3(.12f, .5f, .65f);
         public Vector3 stepBackArrowViewport = new Vector3(.5f, .28f, .65f);
         public Vector3 playArrowPosition = new Vector3(3.726132f, 2.399229f, 1.566865f);
         public Vector3 playArrowRotation = new Vector3(5.014f, 107.23f, 0f);
         public Vector3 arrowModelScale = new Vector3(.12f, .12f, .12f);
         public Color backArrowHoverColor = new Color(1f, .92f, .62f, 1f);
-        GameObject curvedBackArrow;
-        GameObject straightBackArrow;
-        GameObject activeBackArrow;
+        GameObject backArrow;
         Material backArrowMaterial;
         VisualElement optionsPanel;
         CabinetPart[] menuCabinetParts;
@@ -503,19 +499,13 @@ namespace Leftovers
             paper.mainTexture = Resources.Load<Texture2D>("MicrowaveTutorial");
             Destroy(note.GetComponent<Collider>());
         }
-        void MakeBackArrows()
+        void MakeBackArrow()
         {
             backArrowMaterial = new Material(Resources.Load<Shader>("IntroArrows/RoomArrow"));
             backArrowMaterial.color = new Color(1f, 1f, 1f, backArrowOpacity);
             backArrowMaterial.SetFloat("_Glossiness", .42f);
-            curvedBackArrow = MakeBackArrow("CurvedBack");
-
-        }
-
-        GameObject MakeBackArrow(string modelName)
-        {
-            GameObject arrow = new GameObject(modelName + " arrow");
-            GameObject model = Instantiate(Resources.Load<GameObject>("IntroArrows/" + modelName), arrow.transform);
+            backArrow = new GameObject("CurvedBack arrow");
+            GameObject model = Instantiate(Resources.Load<GameObject>("IntroArrows/CurvedBack"), backArrow.transform);
             model.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
             model.transform.localScale = new Vector3(-1f, 1f, 1f);
             foreach (MeshRenderer renderer in model.GetComponentsInChildren<MeshRenderer>())
@@ -525,33 +515,30 @@ namespace Leftovers
                 MeshCollider collider = renderer.gameObject.AddComponent<MeshCollider>();
                 collider.sharedMesh = renderer.GetComponent<MeshFilter>().sharedMesh;
             }
-            arrow.SetActive(false);
-            return arrow;
+            backArrow.SetActive(false);
         }
 
         void ShowBackArrow(bool stepBack)
         {
-            HideBackArrow();
-            activeBackArrow = curvedBackArrow;
-            activeBackArrow.transform.position = playArrowPosition;
-            activeBackArrow.transform.rotation = Quaternion.Euler(playArrowRotation);
             if (stepBack)
             {
                 Vector3 placement = stepBackArrowViewport;
                 placement.x = .5f;
-                activeBackArrow.transform.position = view.ViewportToWorldPoint(placement);
-                activeBackArrow.transform.rotation = view.transform.rotation;
+                backArrow.transform.position = view.ViewportToWorldPoint(placement);
+                backArrow.transform.rotation = view.transform.rotation;
             }
-            activeBackArrow.transform.localScale = arrowModelScale;
+            else
+            {
+                backArrow.transform.SetPositionAndRotation(playArrowPosition, Quaternion.Euler(playArrowRotation));
+            }
+            backArrow.transform.localScale = arrowModelScale;
             backArrowMaterial.color = new Color(1f, 1f, 1f, backArrowOpacity);
-            activeBackArrow.SetActive(true);
+            backArrow.SetActive(true);
         }
 
         void HideBackArrow()
         {
-            if (curvedBackArrow != null) curvedBackArrow.SetActive(false);
-            if (straightBackArrow != null) straightBackArrow.SetActive(false);
-            activeBackArrow = null;
+            if (backArrow != null) backArrow.SetActive(false);
         }
 
         void Update()
@@ -562,10 +549,10 @@ namespace Leftovers
                 if (Input.GetKeyDown(KeyCode.Escape)) ReturnToMenu();
                 return;
             }
-            if (activeBackArrow == null) return;
+            if (backArrow == null || !backArrow.activeSelf) return;
             Ray ray = view.ScreenPointToRay(Input.mousePosition);
             RaycastHit hit;
-            bool hovered = Physics.Raycast(ray, out hit, 20f) && hit.transform.IsChildOf(activeBackArrow.transform);
+            bool hovered = Physics.Raycast(ray, out hit, 20f) && hit.transform.IsChildOf(backArrow.transform);
             Color color = Color.white;
             if (hovered) color = backArrowHoverColor;
             color.a = backArrowOpacity;
@@ -575,7 +562,7 @@ namespace Leftovers
 
         void MakeMenuViews(VisualElement root)
         {
-            MakeBackArrows();
+            MakeBackArrow();
             optionsPanel = KitchenOptions.MakeMenuPanel(defaultSensitivity, ReturnToMenu);
             root.Add(optionsPanel);
         }
@@ -705,8 +692,7 @@ namespace Leftovers
         {
             SceneManager.sceneLoaded -= PauseGameplay;
             ResumeGameplay();
-            if (curvedBackArrow != null) Destroy(curvedBackArrow);
-            if (straightBackArrow != null) Destroy(straightBackArrow);
+            if (backArrow != null) Destroy(backArrow);
             if (backArrowMaterial != null) Destroy(backArrowMaterial);
             if(microwave != null && microwave.door != null) microwave.door.SoundEmitted -= DoorSound;
             if(panel != null) Destroy(panel);

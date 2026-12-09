@@ -45,14 +45,6 @@ namespace Leftovers
             }
         }
 
-        public bool HasAssemblyTable
-        {
-            get
-            {
-                return assemblyTable != null || sandwichAssembly != null;
-            }
-        }
-
         float lastTargetedTime;
         int productInteractionFrame = -1;
         MouseDoorInteractor doors;

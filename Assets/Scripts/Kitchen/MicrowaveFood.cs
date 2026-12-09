@@ -121,13 +121,6 @@ namespace Leftovers
             if (droppedFromHand) DropContact?.Invoke(collision);
         }
 
-        public bool CanReach(Vector3 position)
-        {
-            Vector3 movement = position - transform.position;
-            Vector3 normal;
-            return SafeDistance(movement, out normal) >= movement.magnitude - 0.001f;
-        }
-
         public void MoveTo(Vector3 position)
         {
             Vector3 movement = position - transform.position;

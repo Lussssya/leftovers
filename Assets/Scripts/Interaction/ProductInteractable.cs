@@ -30,8 +30,6 @@ namespace Leftovers
         bool[] colliderEnabledStates;
         Rigidbody productRigidbody;
         Transform previousParent;
-        bool rigidbodyWasKinematic;
-        bool rigidbodyUsedGravity;
         bool rigidbodyDetectedCollisions;
         bool hasSavedRigidbodyState;
         AssemblyTable placedTable;
@@ -504,8 +502,6 @@ namespace Leftovers
 
             if (saveState || !hasSavedRigidbodyState)
             {
-                rigidbodyWasKinematic = productRigidbody.isKinematic;
-                rigidbodyUsedGravity = productRigidbody.useGravity;
                 rigidbodyDetectedCollisions = productRigidbody.detectCollisions;
                 hasSavedRigidbodyState = true;
             }
@@ -519,23 +515,6 @@ namespace Leftovers
             productRigidbody.useGravity = false;
             productRigidbody.detectCollisions = false;
             productRigidbody.isKinematic = true;
-        }
-
-        void RestoreRigidbody()
-        {
-            if (productRigidbody == null)
-            {
-                return;
-            }
-
-            productRigidbody.isKinematic = rigidbodyWasKinematic;
-            productRigidbody.useGravity = rigidbodyUsedGravity;
-            productRigidbody.detectCollisions = rigidbodyDetectedCollisions;
-            if (!productRigidbody.isKinematic)
-            {
-                productRigidbody.velocity = Vector3.zero;
-                productRigidbody.angularVelocity = Vector3.zero;
-            }
         }
 
         void KeepRigidbodyFixed()

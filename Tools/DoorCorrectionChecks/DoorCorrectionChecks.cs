@@ -8,7 +8,19 @@ public class DoorCorrectionChecks : MonoBehaviour
 {
     Microwave microwave;
     void Check(bool value, string message) { if (!value) throw new Exception(message); Debug.Log("PASS " + message); }
-    public static void Run() { EditorSceneManager.OpenScene("Assets/Scenes/Kitchen.unity"); new GameObject("Checks").AddComponent<DoorCorrectionChecks>(); EditorApplication.isPlaying = true; }
+    const string FlowScene = "Microwave Fridge Flow";
+
+    public static void Run() => RunScene("Kitchen Microwave");
+    public static void RunFlow() => RunScene(FlowScene);
+
+    static void RunScene(string scene)
+    {
+        EditorSceneManager.OpenScene("Assets/Scenes/" + scene + ".unity");
+        EditorSceneManager.playModeStartScene = null;
+        new GameObject("Checks").AddComponent<DoorCorrectionChecks>();
+        EditorApplication.isPlaying = true;
+    }
+
     IEnumerator Start()
     {
         yield return null;
@@ -23,10 +35,26 @@ public class DoorCorrectionChecks : MonoBehaviour
     void Tests()
     {
         microwave=FindObjectOfType<Microwave>(); microwave.enabled=false;
-        FridgeDoor[] doors=FindObjectsOfType<FridgeDoor>(); foreach(FridgeDoor door in doors) door.enabled=false;
+        FridgeHum fridge = FindObjectOfType<FridgeHum>();
+        FridgeDoor[] doors = { fridge.upperDoor, fridge.lowerDoor, microwave.door };
+        foreach (FridgeDoor door in doors) door.enabled = false;
         MicrowaveFood food=FindObjectOfType<MicrowaveFood>();
         InspectAppliances.Capture(Camera.main,"layout-corrected.png");
+        bool flowScene = gameObject.scene.name == FlowScene;
+        if (flowScene)
+        {
+            Renderer screen = microwave.display.screen;
+            Check(screen != null && screen.GetComponent<MeshFilter>().sharedMesh.bounds.size.z < .00001f,
+                "Timer is a genuinely flat surface");
+            var properties = new MaterialPropertyBlock();
+            microwave.display.Show(12);
+            screen.GetPropertyBlock(properties);
+            Check(Vector4.Distance(properties.GetVector("_MainTex_ST"), new Vector4(.1f, .1f, .2f, .8f)) < .001f,
+                "Flat red countdown selects correct digits");
+            microwave.display.Show(5);
+        }
         foreach(FridgeDoor door in doors) { MoveDoor(door,105); Check(door.Angle>104,"Door opens freely: "+door.name); }
+        if (flowScene) microwave.Step(.2f);
         InspectAppliances.Capture(Camera.main,"layout-open.png");
         Check(food.transform.position.x<0,"Sandwich starts inside fridge on screen right");
         RaycastHit pick; Vector3 origin=Camera.main.transform.position;
@@ -39,19 +67,32 @@ public class DoorCorrectionChecks : MonoBehaviour
         food.MoveTo(new Vector3(tray.x,tray.y,3));
         microwave.Step(.2f);
         Check(microwave.PutFood(food),"Food can be placed through open microwave");
+        if (flowScene)
+        {
+            Transform view = Camera.main.transform;
+            Vector3 position = view.position;
+            Quaternion rotation = view.rotation;
+            view.position = microwave.transform.position + new Vector3(-.55f, .55f, 2.8f);
+            view.LookAt(microwave.transform.position + Vector3.up * .55f);
+            InspectAppliances.Capture(Camera.main, "polished-open-unity.png");
+            view.SetPositionAndRotation(position, rotation);
+        }
         MoveDoor(microwave.door,0); microwave.Step(.01f);
         Check(microwave.door.Angle==0,"Loaded door fully closes");
         Check(!microwave.IsCooking && !microwave.beepSource.isPlaying,"Close sound gets time before start beep");
         microwave.Step(.23f); Check(microwave.IsCooking && microwave.beepSource.isPlaying,"Delayed start beeps and cooks");
         microwave.Step(5); Check(food.IsCooked && microwave.IsFinished && microwave.insideLight.enabled,"Cooking completes with beep and light");
         MoveDoor(microwave.door,105); microwave.Step(.2f);
-        Check(microwave.chamberSteam.GetComponent<ParticleSystemRenderer>().renderMode==ParticleSystemRenderMode.Mesh && !microwave.chamberSteam.textureSheetAnimation.enabled,"Steam uses low poly mesh puffs");
+        var steamRenderer = microwave.chamberSteam.GetComponent<ParticleSystemRenderer>();
+        Check(steamRenderer.renderMode == ParticleSystemRenderMode.Billboard &&
+            steamRenderer.sharedMaterial.shader.name == "Leftovers/Soft Steam", "Chamber steam uses the soft steam effect");
         Check(microwave.TakeFood(food),"Cooked food removable"); food.transform.SetParent(null,true); food.Hold(); food.MoveTo(new Vector3(tray.x,tray.y,3));
         Debug.Log("EXTRACT_POSITION " + food.transform.position + " TRAY " + tray); MoveDoor(microwave.door,0); Debug.Log("STOP_ANGLE " + microwave.door.Angle); Check(microwave.door.Angle==0,"Empty microwave closes");
         Vector3 before=food.transform.position; food.MoveTo(tray);
         Check(food.transform.position.z>tray.z+.15f,"Held plate cannot pass through closed microwave door");
         food.MoveTo(new Vector3(tray.x,tray.y,3)); MoveDoor(microwave.door,105); food.MoveTo(new Vector3(tray.x,tray.y,microwave.door.transform.position.z));
         MoveDoor(microwave.door,0); Check(microwave.door.Angle>0,"Door stops against plate and sandwich");
+        MoveDoor(microwave.door,105);
         food.MoveTo(new Vector3(tray.x,tray.y,3)); MoveDoor(microwave.door,0); Camera camera=Camera.main; camera.transform.position=microwave.transform.position+new Vector3(-.4f,.55f,2.6f); camera.transform.LookAt(microwave.transform.position+Vector3.up*.45f); InspectAppliances.Capture(camera,"microwave-handle-window.png");
         foreach(FridgeDoor door in doors)
         {

@@ -1,5 +1,5 @@
 # Custom curled lettuce leaf for Leftovers.
-mtllib lettuce.mtl
+mtllib colormap.mtl
 g lettuce
 v -0.01200000 0.01672992 -0.23000000
 v -0.01000000 0.02557740 -0.23000000

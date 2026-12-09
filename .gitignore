@@ -34,3 +34,6 @@ Thumbs.db
 # Crash reports
 sysinfo.txt
 crashlytics-build.properties
+
+# Blender backup files
+*.blend1

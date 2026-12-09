@@ -287,13 +287,8 @@ namespace Leftovers
 
         float DistanceToObject(Vector3 point)
         {
-            Vector3 origin = interactionCamera.transform.position;
-            if (interactionOrigin != null)
-            {
-                origin = interactionOrigin.position;
-            }
-
-            return Vector3.Distance(origin, point);
+            Transform origin = interactionOrigin != null ? interactionOrigin : interactionCamera.transform;
+            return Vector3.Distance(origin.position, point);
         }
 
         public void StopFollowingDrawer()
