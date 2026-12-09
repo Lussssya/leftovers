@@ -116,7 +116,7 @@ public class NoiseVerification : MonoBehaviour
         KitchenNoise meter = FindObjectOfType<KitchenNoise>();
         meter.AddNoise(100f);
         KitchenHud hud = FindObjectOfType<KitchenHud>();
-        hud.SendMessage("ShowFeedback", "Wrong product! Find the Cheese.");
+        hud.SendMessage("ShowWrongIngredient");
         BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
         NoiseBarUI bar = FindObjectOfType<NoiseBarUI>();
         bar.GetType().GetField("displayedNoise", flags).SetValue(bar, 1f);

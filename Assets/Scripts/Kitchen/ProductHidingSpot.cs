@@ -8,6 +8,7 @@ namespace Leftovers
         [SerializeField] Vector3 productRotation;
         [SerializeField] Vector3 placementOffset;
         [SerializeField] bool randomSidePlacement;
+        [SerializeField] bool randomShelfPlacement;
         [SerializeField] float placementMargin;
 
         public void PlaceProduct(ProductInteractable product)
@@ -37,6 +38,12 @@ namespace Leftovers
         {
             float horizontalRoom = Mathf.Max(0f, (usableSpace.x - productSize.x) * 0.5f);
             float depthRoom = Mathf.Max(0f, (usableSpace.z - productSize.z) * 0.5f);
+            if (randomShelfPlacement)
+            {
+                return new Vector3(Random.Range(-horizontalRoom, horizontalRoom), productSize.y * 0.5f,
+                    Random.Range(-depthRoom, depthRoom));
+            }
+
             float horizontalPosition = Mathf.Clamp(placementOffset.x, -horizontalRoom, horizontalRoom);
             if (randomSidePlacement)
             {

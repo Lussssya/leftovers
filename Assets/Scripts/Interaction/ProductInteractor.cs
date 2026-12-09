@@ -176,16 +176,10 @@ namespace Leftovers
                 return;
             }
 
-            if (kitchenHud != null &&
-                !kitchenHud.CanPickRequestedProduct(selectedProduct))
-            {
-                return;
-            }
-
             selectedProduct.PickUp(holdPoint);
             if (!selectedProduct.IsHeld) return;
 
-            StopWatchingDroppedProduct();
+            if (droppedProduct == selectedProduct) StopWatchingDroppedProduct();
             HeldProduct = selectedProduct;
             ClearTarget();
             if (kitchenHud != null) kitchenHud.NotifyRequestedProductPickedUp(HeldProduct);
@@ -206,10 +200,6 @@ namespace Leftovers
             {
                 Vector2 center = interactionCamera.pixelRect.center;
                 ProductInteractable centerProduct = FindMouseHoverTargetAt(center);
-                if (centerProduct == null)
-                {
-                    centerProduct = FindExactCenterTarget();
-                }
 
                 if (centerProduct == null)
                 {
@@ -318,7 +308,9 @@ namespace Leftovers
                 interactionLayers,
                 QueryTriggerInteraction.Collide);
 
-            float closestSolidDistance = FindClosestSolidDistance(hits);
+            ProductInteractable direct = FindDirectTarget(mouseRay, hits, out float closestSolidDistance);
+            if (direct != null) return direct;
+
             ProductInteractable bestProduct = null;
             float bestScreenDistance = float.MaxValue;
             float bestHorizontalDistance = float.MaxValue;
@@ -354,20 +346,6 @@ namespace Leftovers
             }
 
             return bestProduct;
-        }
-
-        float FindClosestSolidDistance(RaycastHit[] hits)
-        {
-            float closestDistance = float.MaxValue;
-            for (int i = 0; i < hits.Length; i++)
-            {
-                if (!hits[i].collider.isTrigger && hits[i].distance < closestDistance)
-                {
-                    closestDistance = hits[i].distance;
-                }
-            }
-
-            return closestDistance;
         }
 
         bool IsValidMouseProduct(ProductInteractable product, Collider hitCollider)
@@ -431,36 +409,52 @@ namespace Leftovers
         ProductInteractable FindExactCenterTarget()
         {
             Ray centerRay = interactionCamera.ScreenPointToRay(interactionCamera.pixelRect.center);
-            return FindDirectTarget(centerRay);
+            RaycastHit[] hits = Physics.RaycastAll(centerRay, raycastMaxDistance, interactionLayers,
+                QueryTriggerInteraction.Ignore);
+            return FindDirectTarget(centerRay, hits, out _);
         }
 
-        ProductInteractable FindDirectTarget(Ray ray)
+        ProductInteractable FindDirectTarget(Ray ray, RaycastHit[] hits, out float closestSolidDistance)
         {
-            RaycastHit hit;
-            bool foundHit = Physics.Raycast(
-                ray,
-                out hit,
-                raycastMaxDistance,
-                interactionLayers,
-                QueryTriggerInteraction.Ignore);
-
-            if (!foundHit)
+            System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+            closestSolidDistance = float.MaxValue;
+            ProductInteractable firstProduct = null;
+            bool overlapping = false;
+            float obstructionDistance = raycastMaxDistance;
+            foreach (RaycastHit hit in hits)
             {
-                return null;
+                if (hit.collider.isTrigger) continue;
+                closestSolidDistance = Mathf.Min(closestSolidDistance, hit.distance);
+                ProductInteractable product = hit.collider.GetComponentInParent<ProductInteractable>();
+                if (product == null || !product.CanPickUp() || HorizontalDistanceToProduct(product) > GetHorizontalReach(product))
+                {
+                    obstructionDistance = hit.distance;
+                    break;
+                }
+
+                if (firstProduct == null) firstProduct = product;
+                else if (product != firstProduct) overlapping = true;
             }
 
-            ProductInteractable product = hit.collider.GetComponentInParent<ProductInteractable>();
-            if (product == null || !product.CanPickUp())
+            if (!overlapping) return firstProduct;
+
+            // An item's solid box can cover a visible part of the item behind it.
+            ProductInteractable nearest = null;
+            float nearestDistance = obstructionDistance;
+            foreach (RaycastHit hit in hits)
             {
-                return null;
+                if (hit.distance >= nearestDistance) break;
+                if (hit.collider.isTrigger) continue;
+                ProductInteractable product = hit.collider.GetComponentInParent<ProductInteractable>();
+                float distance = product.SurfaceDistance(ray, hit.distance);
+                if (distance < nearestDistance)
+                {
+                    nearest = product;
+                    nearestDistance = distance;
+                }
             }
 
-            if (HorizontalDistanceToProduct(product) > GetHorizontalReach(product))
-            {
-                return null;
-            }
-
-            return product;
+            return nearest;
         }
 
         void FindBestProduct(

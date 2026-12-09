@@ -161,13 +161,13 @@ namespace Leftovers
 
         void WatchDroppedProduct(ProductInteractable product)
         {
-            StopWatchingDroppedProduct();
             if (!isActiveAndEnabled || assemblyTable == null || kitchenHud == null ||
                 !kitchenHud.IsCurrentRequestedProduct(product))
             {
                 return;
             }
 
+            StopWatchingDroppedProduct();
             droppedProduct = product;
             droppedProduct.DropContact += OnDroppedProductContact;
         }

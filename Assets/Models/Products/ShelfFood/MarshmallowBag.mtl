@@ -1,0 +1,7 @@
+newmtl CloudAndSweets
+Kd 1 1 1
+map_Kd ../Colormap.png
+
+newmtl ClearFilm
+Kd 0.76 0.90 0.96
+d 0.24

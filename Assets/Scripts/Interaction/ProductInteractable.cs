@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Leftovers
 {
-    public class ProductInteractable : MonoBehaviour
+    public partial class ProductInteractable : MonoBehaviour
     {
         const float CabinetRevealAngle = 8f;
 

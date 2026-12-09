@@ -9,6 +9,9 @@ namespace Leftovers
         [SerializeField] ProductHidingSpot[] hidingSpots = new ProductHidingSpot[3];
         [SerializeField] ProductHidingSpot fridgeSpot;
         [SerializeField] ProductInteractable[] products = new ProductInteractable[0];
+        [SerializeField] Transform extraFoodRoot;
+        [SerializeField] ProductHidingSpot[] extraFridgeSpots;
+        [SerializeField] ProductHidingSpot[] extraCabinetSpots;
 
         Transform[] originalParents;
         Vector3[] originalScales;
@@ -80,6 +83,42 @@ namespace Leftovers
                 hidingSpots[spotIndex].PlaceProduct(product);
                 locations[spotIndex] = null;
             }
+
+            PlaceExtraFood();
+        }
+
+        void PlaceExtraFood()
+        {
+            if (extraFoodRoot == null) return;
+
+            var extras = new List<ProductInteractable>(extraFoodRoot.GetComponentsInChildren<ProductInteractable>());
+            extras.RemoveAll(product => !product.IsExtraFood);
+            var fridge = new List<ProductHidingSpot>(extraFridgeSpots);
+            var cabinets = new List<ProductHidingSpot>(extraCabinetSpots);
+            // One requested ingredient already occupies its own fridge shelf.
+            int minimum = Mathf.Max(Mathf.Min(2, extras.Count), extras.Count - cabinets.Count);
+            int maximum = Mathf.Min(3, Mathf.Min(fridge.Count, extras.Count));
+            if (minimum > maximum)
+            {
+                Debug.LogError("Too few shelf spots for the extra ingredients.", this);
+                return;
+            }
+
+            int fridgeCount = UnityEngine.Random.Range(minimum, maximum + 1);
+            int total = extras.Count;
+            for (int i = 0; i < total; i++)
+            {
+                ProductHidingSpot spot = TakeRandom(i < fridgeCount ? fridge : cabinets);
+                spot.PlaceProduct(TakeRandom(extras));
+            }
+        }
+
+        static T TakeRandom<T>(List<T> choices)
+        {
+            int index = UnityEngine.Random.Range(0, choices.Count);
+            T choice = choices[index];
+            choices.RemoveAt(index);
+            return choice;
         }
 
         List<ProductInteractable> FindRequestedProducts(string[] requestedNames)

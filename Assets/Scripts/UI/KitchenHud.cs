@@ -5,47 +5,9 @@ using UnityEngine.UIElements;
 namespace Leftovers
 {
     [DefaultExecutionOrder(30)]
-    public class KitchenHud : MonoBehaviour
+    public partial class KitchenHud : MonoBehaviour
     {
-        [Header("Product Request Sequence")]
-        [SerializeField] string[] requestedProducts =
-        {
-            "Toast",
-            "Cheese",
-            "Tomato",
-            "Ketchup",
-            "Kitchen knife",
-            "Plate"
-        };
-
-        int currentRequestIndex = 0;
-        bool pickedUpCurrentIngredient;
         [SerializeField] float fridgeWarningShakeAmount = 5f;
-        [Header("Product Request Feedback")]
-        [SerializeField] float feedbackDuration = 2.5f;
-        [SerializeField] TodoListUI todoListUI;
-
-        string feedbackMessage = "";
-        float feedbackUntil;
-        const float wrongIngredientDuration = 1.4f;
-        float wrongIngredientUntil;
-
-        public bool RoundCompleted { get; private set; }
-        public event System.Action IngredientsDelivered;
-
-        public int RequestedProductCount
-        {
-            get
-            {
-                if (requestedProducts == null)
-                {
-                    return 0;
-                }
-
-                return requestedProducts.Length;
-            }
-        }
-
         CameraFollow viewController;
         FirstPersonController firstPersonController;
         MouseDoorInteractor doorInteractor;
@@ -71,7 +33,6 @@ namespace Leftovers
         VisualElement pauseRoot;
         VisualElement pauseMenu;
         VisualElement optionsPanel;
-        bool requestActive = true;
         float fridgeWarningTime;
 
         Color highlightColor = new Color(1f, 0.8f, 0.35f, 1f);
@@ -261,15 +222,7 @@ namespace Leftovers
             {
                 DrawPauseHint();
             }
-            if (Time.time < feedbackUntil &&
-                !string.IsNullOrEmpty(feedbackMessage))
-            {
-                DrawRequestFeedback();
-            }
-            if (Time.time < wrongIngredientUntil)
-            {
-                DrawWrongIngredient();
-            }
+            DrawWrongIngredient();
 
             if (HasFridgeWarning())
             {
@@ -470,222 +423,6 @@ namespace Leftovers
             GUI.Label(new Rect(left, top + 57f, width, 32f), controlText, productControlStyle);
         }
         
-
-        [ContextMenu("Complete Request")]
-        public void CompleteRequest()
-        {
-            if (RoundCompleted) return;
-            requestActive = false;
-            RoundCompleted = true;
-
-            if (todoListUI != null)
-            {
-                todoListUI.CompleteTask(SandwichTask.CollectIngredients);
-                todoListUI.CompleteTask(SandwichTask.DeliverIngredients);
-            }
-
-            IngredientsDelivered?.Invoke();
-        }
-
-        public bool CanPickRequestedProduct(ProductInteractable product)
-        {
-            if (product == null)
-            {
-                return false;
-            }
-
-            if (product.IsExtraFood || !requestActive)
-            {
-                return true;
-            }
-
-            if (IsCurrentRequestedProduct(product) &&
-                (productHidingSpots == null || productHidingSpots.CanCollectProduct(product)))
-            {
-                return true;
-            }
-
-            ShowFeedback("Check the list for the next item.");
-            Debug.Log("Wrong product: " + product.DisplayName);
-            return false;
-        }
-
-        public void NotifyRequestedProductPickedUp(ProductInteractable product)
-        {
-            feedbackUntil = 0f;
-            wrongIngredientUntil = 0f;
-
-            if (product != null && product.IsExtraFood)
-            {
-                wrongIngredientUntil = Time.time + wrongIngredientDuration;
-                return;
-            }
-
-            if (!requestActive || !IsCurrentRequestedProduct(product)) return;
-
-            pickedUpCurrentIngredient = true;
-            if (todoListUI != null && currentRequestIndex == RequestedProductCount - 1)
-                todoListUI.CompleteTask(SandwichTask.CollectIngredients);
-        }
-
-        public bool NotifyRequestedProductPlaced(ProductInteractable product)
-        {
-            if (!requestActive || !IsCurrentRequestedProduct(product))
-            {
-                return false;
-            }
-
-            currentRequestIndex++;
-            pickedUpCurrentIngredient = false;
-
-            if (currentRequestIndex < RequestedProductCount)
-            {
-                string nextProduct = GetRequestedProductName(currentRequestIndex);
-
-                Debug.Log("Next requested product: " + nextProduct);
-            }
-            else
-            {
-                CompleteRequest();
-
-                Debug.Log(
-                    "Ingredient delivery complete! Ready for sandwich assembly."
-                );
-            }
-
-            return true;
-        }
-
-        void UpdateIngredientPrompt()
-        {
-            if (todoListUI == null) return;
-
-            if (!requestActive || currentRequestIndex >= RequestedProductCount)
-            {
-                todoListUI.SetIngredientRequest(null, 0, 0, false, false);
-                return;
-            }
-
-            bool isHeld = productInteractor != null && IsCurrentRequestedProduct(productInteractor.HeldProduct);
-            todoListUI.SetIngredientRequest(GetRequestedProductName(currentRequestIndex),
-                currentRequestIndex + 1, RequestedProductCount, isHeld, pickedUpCurrentIngredient);
-        }
-
-        public string GetRequestedProductName(int index)
-        {
-            if (requestedProducts == null || index < 0 ||
-                index >= requestedProducts.Length)
-            {
-                return "";
-            }
-
-            return (requestedProducts[index] ?? "").Trim();
-        }
-
-        internal bool IsCurrentRequestedProduct(ProductInteractable product)
-        {
-            if (!requestActive || product == null || product.IsExtraFood || currentRequestIndex < 0 ||
-                currentRequestIndex >= RequestedProductCount)
-            {
-                return false;
-            }
-
-            string requestedName = GetRequestedProductName(currentRequestIndex);
-            string selectedName = product.DisplayName.Trim();
-            return string.Equals(
-                selectedName,
-                requestedName,
-                System.StringComparison.OrdinalIgnoreCase);
-        }
-
-
-        void ShowFeedback(string message)
-        {
-            feedbackMessage = message;
-            feedbackUntil = Time.time + feedbackDuration;
-        }
-
-        void DrawWrongIngredient()
-        {
-            if (wrongIngredientStyle == null)
-            {
-                wrongIngredientStyle = new GUIStyle(GUI.skin.label);
-                wrongIngredientStyle.alignment = TextAnchor.MiddleCenter;
-                wrongIngredientStyle.fontSize = 26;
-                wrongIngredientStyle.fontStyle = FontStyle.Bold;
-                wrongIngredientStyle.normal.textColor = new Color32(255, 94, 94, 255);
-            }
-
-            float remaining = wrongIngredientUntil - Time.time;
-            float rise = (1f - remaining / wrongIngredientDuration) * 24f;
-            Rect bounds = new Rect(0f, Screen.height * .5f - 62f - rise, Screen.width, 38f);
-            Color previousColor = GUI.color;
-            GUI.color = new Color(1f, 1f, 1f, Mathf.Clamp01(remaining / .35f));
-            GUI.Label(bounds, "Wrong ingredient", wrongIngredientStyle);
-            GUI.color = previousColor;
-        }
-        
-        [ContextMenu("Fail Request")]
-        public void FailRequest()
-        {
-            requestActive = false;
-        }
-        
-        
-        
-        void DrawRequestFeedback()
-        {
-            if (string.IsNullOrEmpty(feedbackMessage))
-                return;
-
-            Color background = new Color32(98, 40, 45, 245);
-            Color accent = new Color32(255, 185, 185, 255);
-
-            float width = Mathf.Min(850f, Screen.width - 40f);
-            float height = 145f;
-
-            float x = (Screen.width - width) / 2f;
-            float y = Screen.height - height - 75f;
-
-            Rect panel = new Rect(x, y, width, height);
-
-            GUI.DrawTexture(
-                panel,
-                Texture2D.whiteTexture,
-                ScaleMode.StretchToFill,
-                true,
-                0f,
-                background,
-                0f,
-                18f
-            );
-
-            GUIStyle titleStyle = new GUIStyle(GUI.skin.label);
-            titleStyle.alignment = TextAnchor.MiddleCenter;
-            titleStyle.fontSize = 32;
-            titleStyle.fontStyle = FontStyle.Bold;
-            titleStyle.normal.textColor = accent;
-
-            GUIStyle messageStyle = new GUIStyle(GUI.skin.label);
-            messageStyle.alignment = TextAnchor.MiddleCenter;
-            messageStyle.fontSize = 34;
-            messageStyle.fontStyle = FontStyle.Bold;
-            messageStyle.wordWrap = true;
-            messageStyle.normal.textColor = Color.white;
-
-            GUI.Label(
-                new Rect(x + 15f, y + 12f, width - 30f, 45f),
-                "WRONG INGREDIENT!",
-                titleStyle
-            );
-
-            GUI.Label(
-                new Rect(x + 25f, y + 60f, width - 50f, 75f),
-                feedbackMessage,
-                messageStyle
-            );
-        }
-
 
         void DrawPauseHint()
         {

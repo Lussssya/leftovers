@@ -13146,6 +13146,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   availableSpace: {x: 0.9, y: 0.4, z: 0.45}
   productRotation: {x: 0, y: 0, z: 0}
+  randomShelfPlacement: 1
 --- !u!1 &552065069
 GameObject:
   m_ObjectHideFlags: 0
@@ -17874,7 +17875,13 @@ PrefabInstance:
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
-    m_AddedGameObjects: []
+    m_AddedGameObjects:
+    - targetCorrespondingSourceObject: {fileID: 9159837925502362323, guid: e7e07c1ea5b724d9caefdd82d406d74d, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1384042075}
+    - targetCorrespondingSourceObject: {fileID: 9159837925502362323, guid: e7e07c1ea5b724d9caefdd82d406d74d, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1802655840}
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: e7e07c1ea5b724d9caefdd82d406d74d, type: 3}
 --- !u!1 &716275124
@@ -31424,7 +31431,13 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects:
     - {fileID: 8014904267105962245, guid: e7e07c1ea5b724d9caefdd82d406d74d, type: 3}
-    m_AddedGameObjects: []
+    m_AddedGameObjects:
+    - targetCorrespondingSourceObject: {fileID: 9159837925502362323, guid: e7e07c1ea5b724d9caefdd82d406d74d, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 364245436}
+    - targetCorrespondingSourceObject: {fileID: 9159837925502362323, guid: e7e07c1ea5b724d9caefdd82d406d74d, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1049523236}
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: e7e07c1ea5b724d9caefdd82d406d74d, type: 3}
 --- !u!1 &1333607801
@@ -32080,6 +32093,18 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 9189855357096660452, guid: f9262a1976a14f8e891bc3e049c2bee5, type: 3}
       insertIndex: -1
       addedObject: {fileID: 546867235}
+    - targetCorrespondingSourceObject: {fileID: 9189855357096660452, guid: f9262a1976a14f8e891bc3e049c2bee5, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 499571404}
+    - targetCorrespondingSourceObject: {fileID: 9189855357096660452, guid: f9262a1976a14f8e891bc3e049c2bee5, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 268200971}
+    - targetCorrespondingSourceObject: {fileID: 9189855357096660452, guid: f9262a1976a14f8e891bc3e049c2bee5, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 25626182}
+    - targetCorrespondingSourceObject: {fileID: 9189855357096660452, guid: f9262a1976a14f8e891bc3e049c2bee5, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1058618224}
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: f9262a1976a14f8e891bc3e049c2bee5, type: 3}
 --- !u!4 &1343577938 stripped
@@ -35322,7 +35347,6 @@ MonoBehaviour:
   - Kitchen knife
   - Plate
   fridgeWarningShakeAmount: 5
-  feedbackDuration: 2.5
   todoListUI: {fileID: 1997496773}
 --- !u!114 &1471790032
 MonoBehaviour:
@@ -35498,6 +35522,19 @@ MonoBehaviour:
   products:
   - {fileID: 300220395}
   - {fileID: 1646835492}
+  extraFoodRoot: {fileID: 1920000102}
+  extraFridgeSpots:
+  - {fileID: 499571405}
+  - {fileID: 268200972}
+  - {fileID: 25626183}
+  - {fileID: 1058618225}
+  extraCabinetSpots:
+  - {fileID: 1384042076}
+  - {fileID: 1802655841}
+  - {fileID: 1221913643}
+  - {fileID: 1828516852}
+  - {fileID: 364245437}
+  - {fileID: 1049523237}
 --- !u!1 &1472687844
 GameObject:
   m_ObjectHideFlags: 0
@@ -47402,7 +47439,13 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects:
     - {fileID: 8014904267105962245, guid: e7e07c1ea5b724d9caefdd82d406d74d, type: 3}
-    m_AddedGameObjects: []
+    m_AddedGameObjects:
+    - targetCorrespondingSourceObject: {fileID: 9159837925502362323, guid: e7e07c1ea5b724d9caefdd82d406d74d, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1221913642}
+    - targetCorrespondingSourceObject: {fileID: 9159837925502362323, guid: e7e07c1ea5b724d9caefdd82d406d74d, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1828516851}
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: e7e07c1ea5b724d9caefdd82d406d74d, type: 3}
 --- !u!1 &2057635388
@@ -49842,6 +49885,521 @@ PrefabInstance:
 Transform:
   m_CorrespondingSourceObject: {fileID: 4992253943371260104, guid: d2b27b1abc9ed4ffc883247f188dbda2, type: 3}
   m_PrefabInstance: {fileID: 1920000101}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &25626181
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 25626182}
+  - component: {fileID: 25626183}
+  m_Layer: 0
+  m_Name: Top shelf left food spot
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &25626182
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 25626181}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: -0.1532145, y: 1.5517889, z: 0.173528}
+  m_LocalScale: {x: 0.515873, y: 0.515873, z: 0.515873}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1343577938}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &25626183
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 25626181}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 140908b17bb84650bab673ae942789c0, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  availableSpace: {x: 0.54, y: 0.44, z: 0.31}
+  productRotation: {x: 0, y: 0, z: 0}
+  placementOffset: {x: 0, y: 0, z: 0}
+  randomSidePlacement: 0
+  randomShelfPlacement: 1
+  placementMargin: 0
+--- !u!1 &268200970
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 268200971}
+  - component: {fileID: 268200972}
+  m_Layer: 0
+  m_Name: Middle shelf right food spot
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &268200971
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 268200970}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0.15630926, y: 1.263558, z: 0.173528}
+  m_LocalScale: {x: 0.515873, y: 0.515873, z: 0.515873}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1343577938}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &268200972
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 268200970}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 140908b17bb84650bab673ae942789c0, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  availableSpace: {x: 0.54, y: 0.44, z: 0.31}
+  productRotation: {x: 0, y: 0, z: 0}
+  placementOffset: {x: 0, y: 0, z: 0}
+  randomSidePlacement: 0
+  randomShelfPlacement: 1
+  placementMargin: 0
+--- !u!1 &364245435
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 364245436}
+  - component: {fileID: 364245437}
+  m_Layer: 0
+  m_Name: Left floor food spot
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &364245436
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 364245435}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: -0.27544445, y: 0.1225, z: 0.107989974}
+  m_LocalScale: {x: 0.74444443, y: 0.5538922, z: 0.566}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1332129367}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &364245437
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 364245435}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 140908b17bb84650bab673ae942789c0, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  availableSpace: {x: 0.62, y: 0.51, z: 0.4}
+  productRotation: {x: 0, y: 0, z: 0}
+  placementOffset: {x: 0, y: 0, z: 0}
+  randomSidePlacement: 0
+  randomShelfPlacement: 1
+  placementMargin: 0
+--- !u!1 &499571403
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 499571404}
+  - component: {fileID: 499571405}
+  m_Layer: 0
+  m_Name: Middle shelf left food spot
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &499571404
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 499571403}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: -0.1532145, y: 1.263558, z: 0.173528}
+  m_LocalScale: {x: 0.515873, y: 0.515873, z: 0.515873}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1343577938}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &499571405
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 499571403}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 140908b17bb84650bab673ae942789c0, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  availableSpace: {x: 0.54, y: 0.44, z: 0.31}
+  productRotation: {x: 0, y: 0, z: 0}
+  placementOffset: {x: 0, y: 0, z: 0}
+  randomSidePlacement: 0
+  randomShelfPlacement: 1
+  placementMargin: 0
+--- !u!4 &714492266 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 9159837925502362323, guid: e7e07c1ea5b724d9caefdd82d406d74d, type: 3}
+  m_PrefabInstance: {fileID: 714492265}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &1049523235
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1049523236}
+  - component: {fileID: 1049523237}
+  m_Layer: 0
+  m_Name: Right floor food spot
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1049523236
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1049523235}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0.27544445, y: 0.1225, z: 0.107989974}
+  m_LocalScale: {x: 0.74444443, y: 0.5538922, z: 0.566}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1332129367}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1049523237
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1049523235}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 140908b17bb84650bab673ae942789c0, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  availableSpace: {x: 0.62, y: 0.51, z: 0.4}
+  productRotation: {x: 0, y: 0, z: 0}
+  placementOffset: {x: 0, y: 0, z: 0}
+  randomSidePlacement: 0
+  randomShelfPlacement: 1
+  placementMargin: 0
+--- !u!1 &1058618223
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1058618224}
+  - component: {fileID: 1058618225}
+  m_Layer: 0
+  m_Name: Top shelf right food spot
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1058618224
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1058618223}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0.15630926, y: 1.5517889, z: 0.173528}
+  m_LocalScale: {x: 0.515873, y: 0.515873, z: 0.515873}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1343577938}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1058618225
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1058618223}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 140908b17bb84650bab673ae942789c0, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  availableSpace: {x: 0.54, y: 0.44, z: 0.31}
+  productRotation: {x: 0, y: 0, z: 0}
+  placementOffset: {x: 0, y: 0, z: 0}
+  randomSidePlacement: 0
+  randomShelfPlacement: 1
+  placementMargin: 0
+--- !u!1 &1221913641
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1221913642}
+  - component: {fileID: 1221913643}
+  m_Layer: 0
+  m_Name: Left floor food spot
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1221913642
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1221913641}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: -0.27544454, y: 0.1225, z: 0.107989974}
+  m_LocalScale: {x: 0.74444443, y: 0.5538922, z: 0.566}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2056042208}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1221913643
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1221913641}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 140908b17bb84650bab673ae942789c0, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  availableSpace: {x: 0.62, y: 0.51, z: 0.4}
+  productRotation: {x: 0, y: 0, z: 0}
+  placementOffset: {x: 0, y: 0, z: 0}
+  randomSidePlacement: 0
+  randomShelfPlacement: 1
+  placementMargin: 0
+--- !u!4 &1332129367 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 9159837925502362323, guid: e7e07c1ea5b724d9caefdd82d406d74d, type: 3}
+  m_PrefabInstance: {fileID: 1332129366}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &1384042074
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1384042075}
+  - component: {fileID: 1384042076}
+  m_Layer: 0
+  m_Name: Left floor food spot
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1384042075
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1384042074}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: -0.25425634, y: 0.1225, z: 0.107989974}
+  m_LocalScale: {x: 0.6871795, y: 0.5538922, z: 0.566}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 714492266}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1384042076
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1384042074}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 140908b17bb84650bab673ae942789c0, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  availableSpace: {x: 0.62, y: 0.51, z: 0.4}
+  productRotation: {x: 0, y: 0, z: 0}
+  placementOffset: {x: 0, y: 0, z: 0}
+  randomSidePlacement: 0
+  randomShelfPlacement: 1
+  placementMargin: 0
+--- !u!1 &1802655839
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1802655840}
+  - component: {fileID: 1802655841}
+  m_Layer: 0
+  m_Name: Right floor food spot
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1802655840
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1802655839}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0.25425634, y: 0.1225, z: 0.107989974}
+  m_LocalScale: {x: 0.6871795, y: 0.5538922, z: 0.566}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 714492266}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1802655841
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1802655839}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 140908b17bb84650bab673ae942789c0, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  availableSpace: {x: 0.62, y: 0.51, z: 0.4}
+  productRotation: {x: 0, y: 0, z: 0}
+  placementOffset: {x: 0, y: 0, z: 0}
+  randomSidePlacement: 0
+  randomShelfPlacement: 1
+  placementMargin: 0
+--- !u!1 &1828516850
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1828516851}
+  - component: {fileID: 1828516852}
+  m_Layer: 0
+  m_Name: Right floor food spot
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1828516851
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1828516850}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0.27544454, y: 0.1225, z: 0.107989974}
+  m_LocalScale: {x: 0.74444443, y: 0.5538922, z: 0.566}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2056042208}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1828516852
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1828516850}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 140908b17bb84650bab673ae942789c0, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  availableSpace: {x: 0.62, y: 0.51, z: 0.4}
+  productRotation: {x: 0, y: 0, z: 0}
+  placementOffset: {x: 0, y: 0, z: 0}
+  randomSidePlacement: 0
+  randomShelfPlacement: 1
+  placementMargin: 0
+--- !u!4 &2056042208 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 9159837925502362323, guid: e7e07c1ea5b724d9caefdd82d406d74d, type: 3}
+  m_PrefabInstance: {fileID: 2056042207}
   m_PrefabAsset: {fileID: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
