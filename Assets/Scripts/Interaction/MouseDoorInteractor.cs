@@ -232,11 +232,10 @@ namespace Leftovers
 
         void UpdateDrag(FridgeDoor door, Vector2 movement)
         {
-            float viewHeight = Mathf.Max(1, interactionCamera.pixelHeight);
             if (!dragging)
             {
                 pendingMovement += movement;
-                float threshold = Mathf.Clamp(viewHeight * 0.004f, 3f, 8f);
+                float threshold = Mathf.Clamp(KitchenViewport.ReferenceHeight * 0.004f, 3f, 8f);
                 if (pendingMovement.sqrMagnitude < threshold * threshold)
                 {
                     return;
@@ -248,11 +247,8 @@ namespace Leftovers
             }
 
             float drag = Vector2.Dot(movement, DragAxis);
-            float degrees = drag * degreesPerScreenHeight / Mathf.Max(1, Screen.height);
-            if (usingMicrowaveControls)
-            {
-                degrees = drag * degreesPerScreenHeight * 2f / viewHeight;
-            }
+            float degrees = drag * degreesPerScreenHeight / KitchenViewport.ReferenceHeight;
+            if (usingMicrowaveControls) degrees *= 2f;
             door.DragBy(degrees);
         }
 
@@ -260,11 +256,7 @@ namespace Leftovers
         {
             Vector2 movement = pointer - lastPointer;
             lastPointer = pointer;
-            if (relativeInput)
-            {
-                movement = new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y")) * 10f;
-            }
-            return movement;
+            return KitchenViewport.ReadDoorDrag(movement, relativeInput, interactionCamera);
         }
 
         float FindPointerAngle(FridgeDoor door, Vector2 pointer)

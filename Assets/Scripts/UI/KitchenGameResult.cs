@@ -282,7 +282,7 @@ namespace Leftovers
             SceneManager.LoadScene(scene.buildIndex);
         }
 
-        void MainMenu()
+        internal void MainMenu()
         {
             Time.timeScale = 1f;
             SceneManager.LoadScene(menuScene);

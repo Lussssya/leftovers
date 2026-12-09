@@ -232,6 +232,21 @@ namespace Leftovers
                 return;
             }
 
+            Matrix4x4 previous = GUI.matrix;
+            float scale = KitchenViewport.UiScale;
+            GUI.matrix = previous * Matrix4x4.Scale(new Vector3(scale, scale, 1f));
+            try
+            {
+                DrawHud();
+            }
+            finally
+            {
+                GUI.matrix = previous;
+            }
+        }
+
+        void DrawHud()
+        {
             CreateStyles();
 
             if (CanPauseGame())
@@ -424,11 +439,11 @@ namespace Leftovers
 
         void DrawApplianceWarning(string warningText, float shake, bool showBackground)
         {
-            float width = Mathf.Min(420f, Screen.width - 32f);
+            float width = Mathf.Min(420f, KitchenViewport.Width - 32f);
             float textHeight = applianceWarningStyle.CalcHeight(new GUIContent(warningText), width - 32f);
             float height = Mathf.Max(52f, textHeight + 24f);
-            float left = (Screen.width - width) * 0.5f;
-            float top = Screen.height - height - 16f;
+            float left = (KitchenViewport.Width - width) * 0.5f;
+            float top = KitchenViewport.Height - height - 16f;
 
             if (showBackground)
             {
@@ -442,7 +457,7 @@ namespace Leftovers
         }
 
         bool StartupHintVisible => startupHintTime > 0f && startupHintTime < HintDuration;
-        float StartupHintTop => Screen.height * .54f + Mathf.Min(Screen.width * .03f, Screen.height * .06f);
+        float StartupHintTop => KitchenViewport.Height * .54f + Mathf.Min(KitchenViewport.Width * .03f, KitchenViewport.Height * .06f);
 
         void DrawStartupHint()
         {
@@ -450,7 +465,7 @@ namespace Leftovers
             float fadeOut = Mathf.SmoothStep(0f, 1f, (HintDuration - startupHintTime) / HintFadeOut);
             Color ink = PromptInk;
             ink.a = .85f * fadeIn * fadeOut;
-            float scale = Mathf.Min(Screen.width / 736f, Screen.height / 414f);
+            float scale = Mathf.Min(KitchenViewport.ReferenceWidth / 736f, KitchenViewport.ReferenceHeight / 414f);
             float key = 22f * scale;
             float space = 2f * scale;
             float gap = 10f * scale;
@@ -460,7 +475,7 @@ namespace Leftovers
             promptContent.text = "Move";
             float moveWidth = Mathf.Ceil(promptStyle.CalcSize(promptContent).x);
             float width = cluster + gap + moveWidth;
-            float left = Mathf.Round((Screen.width - width) * .5f);
+            float left = Mathf.Round((KitchenViewport.Width - width) * .5f);
             float top = Mathf.Round(StartupHintTop);
             float row = key + space;
             float middle = top + row * .5f;
@@ -496,7 +511,7 @@ namespace Leftovers
 
         void DrawInteractionPrompt(string action, string key = null)
         {
-            float scale = Mathf.Clamp(Screen.height / 900f, .7f, 2f);
+            const float scale = KitchenViewport.ReferenceHeight / 900f;
             float keyHeight = Mathf.Round(40f * scale);
             float gap = key == null ? 0f : Mathf.Round(12f * scale);
             promptKeyStyle.fontSize = Mathf.RoundToInt(23f * scale);
@@ -510,11 +525,11 @@ namespace Leftovers
             }
 
             promptContent.text = action;
-            float availableWidth = Mathf.Max(1f, Screen.width - 24f - gap - keyWidth);
+            float availableWidth = Mathf.Max(1f, KitchenViewport.Width - 24f - gap - keyWidth);
             float textWidth = Mathf.Min(Mathf.Ceil(promptStyle.CalcSize(promptContent).x), availableWidth);
             float rowHeight = Mathf.Max(keyHeight, promptStyle.CalcHeight(promptContent, textWidth));
-            float left = Mathf.Round((Screen.width - keyWidth - gap - textWidth) * .5f);
-            float top = Mathf.Round(Screen.height * .5f + 50f * scale);
+            float left = Mathf.Round((KitchenViewport.Width - keyWidth - gap - textWidth) * .5f);
+            float top = Mathf.Round(KitchenViewport.Height * .5f + 50f * scale);
             if (StartupHintVisible)
                 top = Mathf.Min(top, StartupHintTop - rowHeight - 6f * scale);
 
@@ -537,7 +552,7 @@ namespace Leftovers
 
         void DrawPauseHint()
         {
-            Rect bounds = new Rect(Screen.width - 116f, 16f, 100f, 30f);
+            Rect bounds = new Rect(KitchenViewport.Width - 116f, 16f, 100f, 30f);
             Color background = new Color(0f, 0f, 0f, .65f);
             GUI.DrawTexture(bounds, Texture2D.whiteTexture, ScaleMode.StretchToFill,
                 true, 0f, background, 0f, 6f);
@@ -650,6 +665,14 @@ namespace Leftovers
                 Button restart = new Button(RestartGame) { text = "Restart", name = "Restart" };
                 restart.AddToClassList("kitchen-pause__button");
                 actions.Add(restart);
+            }
+
+            KitchenGameResult gameResult = FindObjectOfType<KitchenGameResult>();
+            if (gameResult != null)
+            {
+                Button menu = new Button(gameResult.MainMenu) { text = "Main menu", name = "MainMenu" };
+                menu.AddToClassList("kitchen-pause__button");
+                actions.Add(menu);
             }
 
             return actions;

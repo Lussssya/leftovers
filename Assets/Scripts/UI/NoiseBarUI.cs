@@ -74,12 +74,13 @@ namespace Leftovers
             }
 
             CreateStyles();
-            float width = Mathf.Min(400f, Screen.width - 32f);
+            float margin = 16f * KitchenViewport.UiScale;
+            float width = 400f * KitchenViewport.UiScale;
             float scale = width / 800f;
-            float top = Screen.height - 184f * scale - 16f;
+            float top = Screen.height - 184f * scale - margin;
             Matrix4x4 originalMatrix = GUI.matrix;
             Color originalColor = GUI.color;
-            GUI.matrix = originalMatrix * Matrix4x4.TRS(new Vector3(16f, top, 0f),
+            GUI.matrix = originalMatrix * Matrix4x4.TRS(new Vector3(margin, top, 0f),
                 Quaternion.identity, new Vector3(scale, scale, 1f));
             GUI.color = Color.white;
 

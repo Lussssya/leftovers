@@ -159,6 +159,10 @@ namespace Leftovers
         {
             UIDocument document = gameObject.AddComponent<UIDocument>();
             panel = Instantiate(Resources.Load<PanelSettings>("CrosshairPanel"));
+            // The original menu occupied 651 by 332 panel units in the reference Game view.
+            panel.scaleMode = PanelScaleMode.ScaleWithScreenSize;
+            panel.referenceResolution = new Vector2Int(651, 332);
+            panel.screenMatchMode = PanelScreenMatchMode.Expand;
             document.panelSettings = panel;
             document.sortingOrder = 200;
             VisualElement root = document.rootVisualElement;

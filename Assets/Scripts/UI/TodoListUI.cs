@@ -48,8 +48,7 @@ namespace Leftovers
         private bool pickedUpIngredient;
         private Canvas canvas;
         private RectTransform card;
-        private int lastScreenWidth;
-        private float lastCanvasScale;
+        private float lastLayoutScale;
 
         SandwichAssembly assembly;
         Microwave microwave;
@@ -254,17 +253,12 @@ namespace Leftovers
         {
             if (card == null) return;
 
-            int screenWidth = Screen.width;
-            float canvasScale = canvas.scaleFactor;
-            if (screenWidth == lastScreenWidth && canvasScale == lastCanvasScale) return;
+            float layoutScale = KitchenViewport.UiScale / canvas.scaleFactor;
+            if (layoutScale == lastLayoutScale) return;
 
-            lastScreenWidth = screenWidth;
-            lastCanvasScale = canvasScale;
-            float width = Mathf.Min(390f, Mathf.Max(1f, screenWidth - 2f * ScreenMargin));
-            float cardScale = width / FrameWidth;
-
-            card.localScale = Vector3.one * (cardScale / canvasScale);
-            card.anchoredPosition = new Vector2(ScreenMargin, -ScreenMargin) / canvasScale;
+            lastLayoutScale = layoutScale;
+            card.localScale = Vector3.one * (390f / FrameWidth * layoutScale);
+            card.anchoredPosition = new Vector2(ScreenMargin, -ScreenMargin) * layoutScale;
         }
 
         private RawImage AddImage(string imageName, Texture2D texture, float x, float y, float width, float height)

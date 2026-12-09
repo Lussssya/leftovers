@@ -165,7 +165,7 @@ namespace Leftovers
             }
 
             float rise = (1f - remaining / wrongIngredientDuration) * 40f;
-            Rect bounds = new Rect(0f, Screen.height * .5f - 62f - rise, Screen.width, 38f);
+            Rect bounds = new Rect(0f, KitchenViewport.Height * .5f - 62f - rise, KitchenViewport.Width, 38f);
             Color previousColor = GUI.color;
             GUI.color = new Color(1f, 1f, 1f, Mathf.Clamp01(remaining / .35f));
             GUI.Label(bounds, "Wrong ingredient", wrongIngredientStyle);

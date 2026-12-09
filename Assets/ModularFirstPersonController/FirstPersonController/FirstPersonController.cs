@@ -249,8 +249,9 @@ public class FirstPersonController : MonoBehaviour
 
         Vector2 center = playerCamera.pixelRect.center;
         center.y = Screen.height - center.y;
-        DrawAimDot(center, AimDotRadius + 1f, new Color(0f, 0f, 0f, 0.65f));
-        DrawAimDot(center, AimDotRadius, Color.white);
+        float scale = KitchenViewport.UiScale;
+        DrawAimDot(center, (AimDotRadius + 1f) * scale, new Color(0f, 0f, 0f, 0.65f));
+        DrawAimDot(center, AimDotRadius * scale, Color.white);
     }
 
     void DrawAimDot(Vector2 center, float radius, Color color)

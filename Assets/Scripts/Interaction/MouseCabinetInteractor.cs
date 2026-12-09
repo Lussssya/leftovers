@@ -243,22 +243,16 @@ namespace Leftovers
             Vector2 pointer = Input.mousePosition;
             Vector2 movement = pointer - lastPointer;
             lastPointer = pointer;
-            if (useCenterAim || Cursor.lockState == CursorLockMode.Locked)
-            {
-                movement = new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y")) * 10f;
-            }
-
-            return movement;
+            return KitchenViewport.ReadDoorDrag(movement, useCenterAim || Cursor.lockState == CursorLockMode.Locked, interactionCamera);
         }
 
         void UpdateDrag(Vector2 movement)
         {
-            float viewHeight = Mathf.Max(1, interactionCamera.pixelHeight);
             float drag = Vector2.Dot(movement, dragAxis);
             if (!dragging)
             {
                 pendingMovement += movement;
-                float threshold = Mathf.Clamp(viewHeight * 0.012f, 8f, 18f);
+                float threshold = Mathf.Clamp(KitchenViewport.ReferenceHeight * 0.012f, 8f, 18f);
                 if (heldPart.slidesOut && Mathf.Abs(dragAxis.x) > 0.7f &&
                     Mathf.Abs(pendingMovement.y) >= threshold &&
                     Mathf.Abs(pendingMovement.y) > 2f * Mathf.Abs(pendingMovement.x))
@@ -282,7 +276,7 @@ namespace Leftovers
                 sensitivity = drawerDragSensitivity;
             }
 
-            heldPart.DragBy(drag * heldPart.OpenTravel * 3f * sensitivity / viewHeight);
+            heldPart.DragBy(drag * heldPart.OpenTravel * 3f * sensitivity / KitchenViewport.ReferenceHeight);
         }
 
         float DistanceToObject(Vector3 point)
