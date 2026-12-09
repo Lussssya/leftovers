@@ -172,7 +172,7 @@ namespace Leftovers
             selectedProduct.PickUp(holdPoint);
             if (!selectedProduct.IsHeld) return;
 
-            if (droppedProduct == selectedProduct) StopWatchingDroppedProduct();
+            StopWatchingDroppedProduct(selectedProduct);
             HeldProduct = selectedProduct;
             ClearTarget();
             if (kitchenHud != null) kitchenHud.NotifyRequestedProductPickedUp(HeldProduct);
@@ -640,7 +640,9 @@ namespace Leftovers
 
         void OnDisable()
         {
-            StopWatchingDroppedProduct();
+            foreach (ProductInteractable product in watchedDrops)
+                if (product != null) product.DropContact -= OnDroppedProductContact;
+            watchedDrops.Clear();
             ClearTarget();
             if (HeldProduct != null && interactionCamera != null)
             {

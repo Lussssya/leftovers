@@ -31,10 +31,12 @@ namespace Leftovers
         Vector3 heldLocalPoint;
         bool dragging;
         ProductInteractor ingredients;
+        FirstPersonController firstPersonController;
         CabinetPart[] cabinetParts;
 
         void Awake()
         {
+            firstPersonController = GetComponentInParent<FirstPersonController>();
             if (interactionCamera == null)
             {
                 interactionCamera = GetComponent<Camera>();
@@ -243,7 +245,8 @@ namespace Leftovers
             Vector2 pointer = Input.mousePosition;
             Vector2 movement = pointer - lastPointer;
             lastPointer = pointer;
-            return KitchenViewport.ReadDoorDrag(movement, useCenterAim || Cursor.lockState == CursorLockMode.Locked, interactionCamera);
+            return KitchenViewport.ReadDoorDrag(movement, useCenterAim || Cursor.lockState == CursorLockMode.Locked,
+                interactionCamera, firstPersonController);
         }
 
         void UpdateDrag(Vector2 movement)

@@ -1,10 +1,11 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Leftovers
 {
     public partial class ProductInteractor
     {
-        private ProductInteractable droppedProduct;
+        readonly HashSet<ProductInteractable> watchedDrops = new HashSet<ProductInteractable>();
 
         public bool CanPlaceHeldProduct
         {
@@ -81,7 +82,7 @@ namespace Leftovers
         public string PrepHint()
         {
             if (!AtPrepStation()) return null;
-            return sandwichAssembly.Hint();
+            return sandwichAssembly.Instruction(HeldProduct).action;
         }
 
         void InteractWithHeldProduct()
@@ -162,38 +163,33 @@ namespace Leftovers
         void WatchDroppedProduct(ProductInteractable product)
         {
             if (!isActiveAndEnabled || assemblyTable == null || kitchenHud == null ||
-                !kitchenHud.IsCurrentRequestedProduct(product))
+                !kitchenHud.HasPendingRequest(product))
             {
                 return;
             }
 
-            StopWatchingDroppedProduct();
-            droppedProduct = product;
-            droppedProduct.DropContact += OnDroppedProductContact;
+            if (watchedDrops.Add(product))
+                product.DropContact += OnDroppedProductContact;
         }
 
-        void StopWatchingDroppedProduct()
+        void StopWatchingDroppedProduct(ProductInteractable product)
         {
-            if (droppedProduct != null)
-            {
-                droppedProduct.DropContact -= OnDroppedProductContact;
-            }
-
-            droppedProduct = null;
+            if (watchedDrops.Remove(product))
+                product.DropContact -= OnDroppedProductContact;
         }
 
         void OnDroppedProductContact(ProductInteractable product, Collision collision)
         {
             if (!product.gameObject.activeSelf || assemblyTable == null || kitchenHud == null ||
-                !kitchenHud.IsCurrentRequestedProduct(product))
+                !kitchenHud.HasPendingRequest(product))
             {
-                StopWatchingDroppedProduct();
+                StopWatchingDroppedProduct(product);
                 return;
             }
 
             if (assemblyTable.TryReceiveDroppedProduct(product, collision))
             {
-                StopWatchingDroppedProduct();
+                StopWatchingDroppedProduct(product);
                 kitchenHud.NotifyRequestedProductPlaced(product);
             }
         }

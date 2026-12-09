@@ -15,8 +15,10 @@ namespace Leftovers
             "Plate"
         };
 
-        int currentRequestIndex = 0;
-        bool pickedUpCurrentIngredient;
+        enum IngredientProgress { Needed, PickedUp, Delivered }
+
+        IngredientProgress[] ingredientProgress;
+        int currentRequestIndex;
         [Header("Product Request Feedback")]
         [SerializeField] TodoListUI todoListUI;
 
@@ -59,34 +61,35 @@ namespace Leftovers
 
         bool IsWrongIngredient(ProductInteractable product)
         {
-            return product != null && (product.IsExtraFood || (requestActive && !IsCurrentRequestedProduct(product)));
+            return product != null && (product.IsExtraFood || (requestActive && !HasPendingRequest(product)));
         }
 
         public void NotifyRequestedProductPickedUp(ProductInteractable product)
         {
-            if (IsWrongIngredient(product))
+            int index = FindPendingRequest(product);
+            if (index < 0)
             {
-                wrongIngredientUntil = Time.time + wrongIngredientDuration;
+                wrongIngredientUntil = IsWrongIngredient(product) ? Time.time + wrongIngredientDuration : 0f;
                 return;
             }
 
             wrongIngredientUntil = 0f;
-            if (!requestActive || product == null) return;
-
-            pickedUpCurrentIngredient = true;
-            if (todoListUI != null && currentRequestIndex == RequestedProductCount - 1)
+            ingredientProgress[index] = IngredientProgress.PickedUp;
+            if (todoListUI != null && System.Array.IndexOf(ingredientProgress, IngredientProgress.Needed) < 0)
                 todoListUI.CompleteTask(SandwichTask.CollectIngredients);
         }
 
         public bool NotifyRequestedProductPlaced(ProductInteractable product)
         {
-            if (!requestActive || !IsCurrentRequestedProduct(product))
-            {
-                return false;
-            }
+            int index = FindPendingRequest(product);
+            if (index < 0) return false;
 
-            currentRequestIndex++;
-            pickedUpCurrentIngredient = false;
+            ingredientProgress[index] = IngredientProgress.Delivered;
+            if (index != currentRequestIndex) return true;
+
+            while (currentRequestIndex < RequestedProductCount &&
+                ingredientProgress[currentRequestIndex] == IngredientProgress.Delivered)
+                currentRequestIndex++;
 
             if (currentRequestIndex < RequestedProductCount)
             {
@@ -116,9 +119,10 @@ namespace Leftovers
                 return;
             }
 
-            bool isHeld = productInteractor != null && IsCurrentRequestedProduct(productInteractor.HeldProduct);
+            bool isHeld = productInteractor != null && FindPendingRequest(productInteractor.HeldProduct) == currentRequestIndex;
             todoListUI.SetIngredientRequest(GetRequestedProductName(currentRequestIndex),
-                currentRequestIndex + 1, RequestedProductCount, isHeld, pickedUpCurrentIngredient);
+                currentRequestIndex + 1, RequestedProductCount, isHeld,
+                ingredientProgress[currentRequestIndex] == IngredientProgress.PickedUp);
         }
 
         public string GetRequestedProductName(int index)
@@ -132,21 +136,26 @@ namespace Leftovers
             return (requestedProducts[index] ?? "").Trim();
         }
 
-        internal bool IsCurrentRequestedProduct(ProductInteractable product)
+        internal bool HasPendingRequest(ProductInteractable product)
         {
-            if (!requestActive || product == null || product.IsExtraFood || currentRequestIndex < 0 ||
-                currentRequestIndex >= RequestedProductCount)
+            return FindPendingRequest(product) >= 0;
+        }
+
+        int FindPendingRequest(ProductInteractable product)
+        {
+            if (!requestActive || product == null || product.IsExtraFood) return -1;
+            if (product.PlateSupply == null && productHidingSpots != null && !productHidingSpots.CanCollectProduct(product))
+                return -1;
+
+            string name = product.DisplayName.Trim();
+            for (int i = currentRequestIndex; i < RequestedProductCount; i++)
             {
-                return false;
+                if (ingredientProgress[i] != IngredientProgress.Delivered &&
+                    string.Equals(name, GetRequestedProductName(i), System.StringComparison.OrdinalIgnoreCase))
+                    return i;
             }
 
-            string requestedName = GetRequestedProductName(currentRequestIndex);
-            string selectedName = product.DisplayName.Trim();
-            return string.Equals(
-                selectedName,
-                requestedName,
-                System.StringComparison.OrdinalIgnoreCase) &&
-                (product.PlateSupply != null || productHidingSpots == null || productHidingSpots.CanCollectProduct(product));
+            return -1;
         }
 
         void DrawWrongIngredient()

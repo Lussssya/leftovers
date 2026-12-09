@@ -105,7 +105,7 @@ namespace Leftovers
             stackCollider = finishedSandwich.Find("Sandwich solid collider").GetComponent<BoxCollider>();
             stackCollider.enabled = false;
             ready = true;
-            if (todoList != null) todoList.TrackAssembly(this);
+            if (todoList != null) todoList.TrackAssembly(this, kitchenHud.GetComponent<ProductInteractor>());
         }
 
         void MountDeliveredPlate()
@@ -271,7 +271,7 @@ namespace Leftovers
                 return null;
             }
             if (!AimsAtPlate(hit)) return null;
-            if (!FitsNextLayer(held)) return Hint();
+            if (!FitsNextLayer(held)) return Instruction(held).action;
             return "[E] Place on sandwich";
         }
 
@@ -555,20 +555,53 @@ namespace Leftovers
             return true;
         }
 
-        public string Hint()
+        public (string action, string detail) Instruction(ProductInteractable held)
         {
-            if (!cut && knife.IsHeld) return "Aim at the tomato and press E";
+            const string pickup = "Aim at the item and press E.";
+            if (!cut && IsKnife(held))
+                return ("Cut the tomato", "Aim at the tomato and press E.");
+
+            string item = held != null && !held.IsExtraFood ? held.DisplayName : null;
+            if (step == Step.Bread && item == "Toast")
+                return ("Place the toast on the plate", "Aim at the plate and press E.");
+            if (step == Step.Cheese && item == "Cheese")
+                return ("Place the cheese on the toast", "Aim at the toast and press E.");
+            if (step == Step.Fillings && item == tomatoSliceName)
+                return ("Place the slice on the sandwich", "Aim at the sandwich and press E.");
+            if (step == Step.Fillings && item == "Ketchup")
+                return ("Aim the ketchup at the sandwich", slicesPlaced == 0
+                    ? "Press E to finish without tomato."
+                    : "Press E to add ketchup and finish.");
+
+            string next;
+            string detail = pickup;
             switch (step)
             {
-                case Step.Bread: return "Place the toast on the plate";
-                case Step.Cheese: return "Put the cheese on the toast";
+                case Step.Bread:
+                    next = "Pick up the toast";
+                    break;
+                case Step.Cheese:
+                    next = "Pick up the cheese";
+                    break;
                 case Step.Fillings:
-                    if (!cut) return "Pick up the knife to cut the tomato";
-                    if (slicesPlaced == 0) return "Add a tomato slice";
-                    if (slicesPlaced < cutPositions.Length) return "Add more slices or finish with ketchup";
-                    return "Add ketchup to finish";
-                default: return "";
+                    if (!cut)
+                        next = "Pick up the knife";
+                    else if (slicesPlaced == 0)
+                        next = "Pick up a tomato slice";
+                    else
+                    {
+                        next = "Pick up the ketchup";
+                        if (slicesPlaced < cutPositions.Length)
+                            detail = "You can add more tomato slices first.";
+                    }
+                    break;
+                default:
+                    return ("", "");
             }
+
+            if (held != null)
+                return ("Put the item down", next);
+            return (next, detail);
         }
     }
 }

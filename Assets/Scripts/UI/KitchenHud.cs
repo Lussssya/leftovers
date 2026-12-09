@@ -50,6 +50,7 @@ namespace Leftovers
 
         void Awake()
         {
+            ingredientProgress = new IngredientProgress[RequestedProductCount];
             viewController = GetComponent<CameraFollow>();
             firstPersonController = GetComponentInParent<FirstPersonController>();
             doorInteractor = GetComponent<MouseDoorInteractor>();

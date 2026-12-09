@@ -51,6 +51,7 @@ namespace Leftovers
         private float lastLayoutScale;
 
         SandwichAssembly assembly;
+        ProductInteractor products;
         Microwave microwave;
         MicrowaveFood sandwich;
 
@@ -66,9 +67,10 @@ namespace Leftovers
             microwave = FindObjectOfType<Microwave>();
         }
 
-        public void TrackAssembly(SandwichAssembly station)
+        public void TrackAssembly(SandwichAssembly station, ProductInteractor interactor)
         {
             assembly = station;
+            products = interactor;
             RefreshUI();
         }
 
@@ -80,8 +82,7 @@ namespace Leftovers
         void LateUpdate()
         {
             UpdateCardLayout();
-            if (card != null && currentTask == (int)SandwichTask.Assemble && assembly != null && assembly.IsPreparing)
-                SetActionText(assembly.Hint());
+            if (card != null) UpdateSandwichInstruction();
 
             if (microwave == null || sandwich == null) return;
 
@@ -170,16 +171,40 @@ namespace Leftovers
                 return;
             }
 
+            if (!UpdateSandwichInstruction()) SetActionText(tasks[currentTask]);
+            SetCardIcon(null);
+        }
+
+        private bool UpdateSandwichInstruction()
+        {
+            ProductInteractable held = products != null ? products.HeldProduct : null;
             if (currentTask == (int)SandwichTask.Assemble && assembly != null && assembly.IsPreparing)
             {
-                cardDetail.text = tasks[currentTask];
-                SetActionText(assembly.Hint());
+                var instruction = assembly.Instruction(held);
+                SetActionText(instruction.action);
+                cardDetail.text = instruction.detail;
+                return true;
             }
-            else
+            if (currentTask == (int)SandwichTask.PutInMicrowave && sandwich != null)
             {
-                SetActionText(tasks[currentTask]);
+                if (held != null)
+                {
+                    SetActionText(held.DisplayName == "Ketchup" ? "Set the ketchup down" : "Put the item down");
+                    cardDetail.text = "Aim at a clear spot on the table. Press E.";
+                }
+                else if (!sandwich.IsHeld)
+                {
+                    SetActionText("Pick up the sandwich");
+                    cardDetail.text = "Aim at the plate and press E.";
+                }
+                else
+                {
+                    SetActionText(tasks[currentTask]);
+                    cardDetail.text = "Aim inside the open microwave and press E.";
+                }
+                return true;
             }
-            SetCardIcon(null);
+            return false;
         }
 
         private void SetActionText(string text)

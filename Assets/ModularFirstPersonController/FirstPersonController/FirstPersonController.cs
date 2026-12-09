@@ -10,7 +10,8 @@ public class FirstPersonController : MonoBehaviour
     public float fov = 66f;
     public bool invertCamera;
     public bool cameraCanMove = true;
-    public float mouseSensitivity = 2f;
+    public const float DefaultMouseSensitivity = 2f;
+    public float mouseSensitivity = DefaultMouseSensitivity;
     public float maxLookAngle = 75f;
     public bool playerCanMove = true;
     public float walkSpeed = 3f;

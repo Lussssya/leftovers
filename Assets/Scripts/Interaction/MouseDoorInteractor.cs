@@ -256,7 +256,7 @@ namespace Leftovers
         {
             Vector2 movement = pointer - lastPointer;
             lastPointer = pointer;
-            return KitchenViewport.ReadDoorDrag(movement, relativeInput, interactionCamera);
+            return KitchenViewport.ReadDoorDrag(movement, relativeInput, interactionCamera, firstPersonController);
         }
 
         float FindPointerAngle(FridgeDoor door, Vector2 pointer)
