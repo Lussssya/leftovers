@@ -31,7 +31,10 @@ namespace Leftovers
         public bool IsCooking { get; private set; }
         public bool IsOpen { get; private set; }
         public bool IsFinished { get; private set; }
+        public bool NeedsDoorOpened { get; private set; }
 
+        const float DoorWarningSeconds = 2f;
+        float secondsSinceFinished;
         float lightWait;
         float steamTime;
         float trappedSteam;
@@ -40,7 +43,6 @@ namespace Leftovers
         float steamParticles;
         bool lightIsOn;
         float closedWait;
-        bool finishAlarmPending;
         bool alarmPlaying;
         float[] beepLevels;
 
@@ -101,13 +103,19 @@ namespace Leftovers
                 }
             }
 
-            bool wasCooking = IsCooking;
-            // Give the player one input frame at zero before sounding the alarm.
-            if (finishAlarmPending)
+            if (NeedsDoorOpened)
             {
-                finishAlarmPending = false;
-                if (!IsOpen) SoundFinishAlarm();
+                if (secondsSinceFinished == 0f) SoundFinishAlarm();
+                secondsSinceFinished += seconds;
+                if (secondsSinceFinished >= DoorWarningSeconds)
+                {
+                    NeedsDoorOpened = false;
+                    KitchenNoise noise = FindObjectOfType<KitchenNoise>();
+                    if (noise != null) noise.MicrowaveAlarmTimedOut();
+                }
             }
+
+            bool wasCooking = IsCooking;
             float previousWait = closedWait;
             if (IsOpen || food == null || food.IsHeld || food.IsCooked)
             {
@@ -138,7 +146,8 @@ namespace Leftovers
                     IsFinished = true;
                     food.Cook();
                     SetLight(true);
-                    finishAlarmPending = true;
+                    secondsSinceFinished = 0f;
+                    NeedsDoorOpened = true;
                 }
             }
             else if (food == null)
@@ -171,6 +180,8 @@ namespace Leftovers
 
         void OpenDoor()
         {
+            NeedsDoorOpened = false;
+            if (alarmPlaying && beepSource != null) beepSource.Stop();
             lightWait = 0f;
             SetLight(false);
             if (food == null)
@@ -180,7 +191,7 @@ namespace Leftovers
 
             if (!food.IsCooked)
             {
-                ResetUnfinishedCycle();
+                trappedSteam = 0f;
                 return;
             }
             food.ShowSteam();
@@ -217,8 +228,6 @@ namespace Leftovers
                 beepSource.Play();
                 alarmPlaying = true;
             }
-            KitchenNoise noise = FindObjectOfType<KitchenNoise>();
-            if (noise != null) noise.MicrowaveAlarm();
         }
 
         void PrepareAlarm()
@@ -339,6 +348,7 @@ namespace Leftovers
             }
 
             item.StartCooling();
+            if (!item.IsCooked) ResetUnfinishedCycle();
             food = null;
             item.transform.SetParent(null, true);
             IsFinished = false;
@@ -348,6 +358,7 @@ namespace Leftovers
 
         void OnDisable()
         {
+            NeedsDoorOpened = false;
             IsCooking = false;
             if (food != null && !food.IsCooked) ResetUnfinishedCycle();
             alarmPlaying = false;

@@ -13,9 +13,9 @@ the camera is centered. The sandwich plate starts on a shelf inside the fridge.
    Escape also drops the plate. Solid doors and walls stop dragging.
 3. Close the door. The plate and sandwich spin and the physical display counts
    down from 00:05. The inside light stays off while cooking.
-4. If you open the door early, the sandwich stays uncooked. Close the door to start the full five seconds again.
+4. If you open the door early, the timer pauses. Leave the sandwich inside and close the door to resume the countdown.
 5. When the timer reaches zero, open the door. The cooked sandwich releases steam. Open the door wide enough to take out the plate.
-6. If the door stays closed past zero, the alarm adds a quarter of the bar. The player loses if the bar fills.
+6. At zero, the screen says “Open the microwave door!” Opening the door silences the beep. If the door stays closed for two more seconds, the noise bar fills and the player loses.
 7. Remove the food and close the empty microwave: the light turns off and it
    stays idle. Stop and restart Play mode for a fresh raw sandwich.
 
@@ -23,8 +23,7 @@ The light comes on 0.12 seconds after opening and switches off on closure.
 Gentle and slammed closes use the same hinge and impact-speed detection as
 the fridge, with the user's recorded microwave opening, closing, and slam clips.
 Closing loaded uncooked food plays the closing clip first, then starts cooking
-after 0.22 seconds with one quieter short beep. The full four-beep
-completion recording plays once if the door stays closed past zero. Closing empty
+after 0.22 seconds with one quieter short beep. The completion recording starts if the door stays closed past zero. Closing empty
 or already cooked food does not beep or start the motor. A slam also shakes the microwave.
 
 ## Tuning

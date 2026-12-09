@@ -16,7 +16,7 @@ public class MicrowaveCheckRunner : MonoBehaviour
         try
         {
             RunChecks();
-            File.WriteAllText("microwave-runtime-passed.txt", "Checked the five-second timer, early removal, a fresh attempt, quiet removal at zero, the late alarm, and appliance interactions.");
+            File.WriteAllText("microwave-runtime-passed.txt", "Checked the five-second timer, pause and resume, early removal, a fresh attempt, the two-second door warning, silencing the beep, the alarm timeout, and appliance interactions.");
             Debug.Log("MICROWAVE_RUNTIME_PASSED");
             UnityEditor.EditorApplication.Exit(0);
         }
@@ -60,7 +60,7 @@ public class MicrowaveCheckRunner : MonoBehaviour
         Check(microwave.PutFood(food), "Plate fits on turntable");
         CheckFoodRay(food);
         Check(Vector3.Distance(food.transform.lossyScale, Vector3.one * 2.6f) < .001f, "Food retains correct scale when placed");
-        SetDoor(0);
+        SetDoor(0, 20);
         microwave.Step(microwave.startDelay);
         Check(microwave.beepSource.isPlaying, "Loading and closing plays one short start cue");
         Check(microwave.startBeep != null && microwave.startBeep.length >= .09f && microwave.startBeep.length < .25f, "Start cue is short");
@@ -73,23 +73,34 @@ public class MicrowaveCheckRunner : MonoBehaviour
         Check(!microwave.beepSource.isPlaying, "Start cue does not repeat while cooking");
         Check(Quaternion.Angle(plateRotation, microwave.turntable.localRotation) > 20, "Plate spins while cooking");
         Check(!microwave.insideLight.enabled, "Cooking keeps interior light off");
-        microwave.Step(microwave.RemainingSeconds - .001f);
+        microwave.Step(microwave.RemainingSeconds - 2.75f);
         SetDoor(85);
         Quaternion paused = microwave.turntable.localRotation;
-        microwave.Step(.5f);
-        Check(!food.IsCooked && !microwave.IsCooking && microwave.RemainingSeconds == 5f, "Opening just before zero resets the timer");
+        microwave.Step(5f);
+        Check(!food.IsCooked && !microwave.IsCooking && Mathf.Abs(microwave.RemainingSeconds - 2.75f) < .001f, "Opening at three holds the exact time left");
         Check(Quaternion.Angle(paused, microwave.turntable.localRotation) < .001f, "Open door stops plate");
+        SetDoor(0, 20);
+        microwave.Step(microwave.startDelay);
+        Check(microwave.IsCooking && Mathf.CeilToInt(microwave.RemainingSeconds) == 3, "Closing resumes at three");
+        microwave.Step(1f);
+        Check(Mathf.CeilToInt(microwave.RemainingSeconds) == 2, "Resumed timer counts down to two");
+        microwave.Step(1f);
+        Check(Mathf.CeilToInt(microwave.RemainingSeconds) == 1, "Resumed timer counts down to one");
+        SetDoor(85);
         Check(microwave.TakeFood(food) && !food.IsCooked, "Early removal leaves the sandwich uncooked");
         Check(microwave.PutFood(food), "The same sandwich can start a fresh attempt");
-        SetDoor(0);
+        Check(microwave.RemainingSeconds == microwave.cookingSeconds, "Replacing the uncooked sandwich starts a full countdown");
+        SetDoor(0, 20);
         microwave.Step(microwave.startDelay);
         microwave.beepSource.Stop();
         microwave.Step(3.5f);
-        Check(!food.IsCooked && microwave.RemainingSeconds > 0, "Partial runs do not add together");
+        Check(!food.IsCooked && microwave.RemainingSeconds > 0, "The new cycle still has time left");
         microwave.Step(microwave.RemainingSeconds);
-        Check(food.IsCooked && !microwave.beepSource.isPlaying, "Five straight seconds cook the sandwich quietly");
+        Check(food.IsCooked && microwave.NeedsDoorOpened && !microwave.beepSource.isPlaying, "The door warning starts when the five-second timer reaches zero");
+        microwave.Step(1.99f);
+        Check(microwave.NeedsDoorOpened && microwave.beepSource.isPlaying, "The finish beep gives the player time to open the door");
         SetDoor(85);
-        Check(food.steam.isPlaying && !microwave.beepSource.isPlaying && !microwave.IsCooking, "Opening at zero releases steam without the alarm");
+        Check(food.steam.isPlaying && !microwave.NeedsDoorOpened && !microwave.beepSource.isPlaying, "Opening just before the deadline stops the beep and clears the warning");
         microwave.Step(.2f);
         microwave.chamberSteam.Simulate(.02f, true, false);
         Check(microwave.chamberSteam.particleCount > 0, "Cooked opening vents steam");
@@ -99,12 +110,16 @@ public class MicrowaveCheckRunner : MonoBehaviour
         GameObject fresh = UnityEngine.Object.Instantiate(UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Sandwich_Test.prefab"));
         MicrowaveFood raw = fresh.GetComponent<MicrowaveFood>();
         Check(microwave.PutFood(raw), "Fresh uncooked food can replace cooked food");
-        SetDoor(0);
+        SetDoor(0, 20);
         microwave.Step(microwave.startDelay);
         microwave.Step(microwave.RemainingSeconds);
         Check(raw.IsCooked && microwave.IsFinished && microwave.RemainingSeconds == 0 && !microwave.IsCooking, "Timer zero finishes cooking");
-        microwave.Step(1f / 60);
+        KitchenNoise noise = UnityEngine.Object.FindObjectOfType<KitchenNoise>();
+        microwave.Step(1.99f);
+        Check(microwave.NeedsDoorOpened && !noise.LimitReached, "The microwave cannot cause a loss before two seconds");
         Check(microwave.insideLight.enabled && microwave.beepSource.isPlaying && !microwave.cookingSound.isPlaying, "Leaving the door closed past zero sounds the alarm");
+        microwave.Step(.01f);
+        Check(!microwave.NeedsDoorOpened && noise.LimitReached && noise.LossCause == NoiseCause.MicrowaveBeep, "Two extra seconds with the door closed fill the noise bar");
         microwave.beepSource.Stop();
         microwave.Step(.1f);
         Check(!microwave.beepSource.isPlaying, "Completion cue does not repeat");

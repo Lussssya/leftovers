@@ -30,7 +30,8 @@ namespace Leftovers
         const float FloorCreakNoiseMultiplier = 0.8f;
         const float CabinetMovementNoiseMultiplier = 0.5f;
         const float MicrowaveBeepNoiseMultiplier = 0.5f;
-        const float MicrowaveAlarmBarFraction = 0.25f;
+        const float MicrowaveMotorNoiseMultiplier = 0.85f;
+        const float MicrowaveWarningLevel = 0.85f;
         const float FirstSlamWarningLevel = 0.92f;
         const float FirstSlamWarningSeconds = 1.25f;
 
@@ -62,9 +63,9 @@ namespace Leftovers
         float noise;
         float breathingTime;
         float firstSlamWarningUntil;
-        bool hasSlammedDoor;
         bool snoringPaused;
 
+        public float FirstSlamTime { get; private set; } = float.NegativeInfinity;
         public bool LimitReached { get; private set; }
         public NoiseCause LossCause { get; private set; }
 
@@ -152,8 +153,9 @@ namespace Leftovers
             RecoverNoise(seconds);
             AddMovementNoise();
             NoiseCause cause;
-            float loudness = MeasureKitchenSounds(out cause);
-            AddNoise(loudness * Mathf.Max(0f, soundNoisePerSecond) * seconds, cause);
+            float maxSoundIncrease = Mathf.Max(0f, soundNoisePerSecond) * seconds;
+            float loudness = MeasureKitchenSounds(maxSoundIncrease, out cause);
+            AddNoise(loudness * maxSoundIncrease, cause);
         }
 
         void RecoverNoise(float seconds)
@@ -190,7 +192,7 @@ namespace Leftovers
             RememberPlayerPosition();
         }
 
-        float MeasureKitchenSounds(out NoiseCause cause)
+        float MeasureKitchenSounds(float maxSoundIncrease, out NoiseCause cause)
         {
             cause = NoiseCause.Unknown;
             float loudness = 0f;
@@ -220,9 +222,14 @@ namespace Leftovers
                 {
                     sourceLoudness = Mathf.Clamp01(sourceLoudness) * FloorCreakNoiseMultiplier;
                 }
-                else if (sourceCause == NoiseCause.MicrowaveBeep)
+                else if (source == microwaveCookingNoiseSource || sourceCause == NoiseCause.MicrowaveBeep)
                 {
-                    sourceLoudness = Mathf.Clamp01(sourceLoudness) * MicrowaveBeepNoiseMultiplier;
+                    float multiplier = source == microwaveCookingNoiseSource
+                        ? MicrowaveMotorNoiseMultiplier : MicrowaveBeepNoiseMultiplier;
+                    sourceLoudness = Mathf.Clamp01(sourceLoudness) * multiplier;
+                    // Leave room to open the door, even if the kitchen was already loud.
+                    float headroom = Mathf.Max(0f, Mathf.Max(1f, maximumNoise) * MicrowaveWarningLevel - noise);
+                    if (maxSoundIncrease > 0f) sourceLoudness = Mathf.Min(sourceLoudness, headroom / maxSoundIncrease);
                 }
                 else if (sourceCause == NoiseCause.CabinetCreak || sourceCause == NoiseCause.DrawerSliding)
                 {
@@ -368,15 +375,15 @@ namespace Leftovers
             }
 
             float noiseLimit = Mathf.Max(1f, maximumNoise);
-            if (hasSlammedDoor)
+            if (FirstSlamTime >= 0f)
             {
                 firstSlamWarningUntil = 0f;
                 AddNoise(noiseLimit, cause);
                 return;
             }
 
-            hasSlammedDoor = true;
-            firstSlamWarningUntil = Time.time + FirstSlamWarningSeconds;
+            FirstSlamTime = Time.time;
+            firstSlamWarningUntil = FirstSlamTime + FirstSlamWarningSeconds;
             RecordNoise(Mathf.Max(noise, noiseLimit * FirstSlamWarningLevel));
         }
 
@@ -390,9 +397,10 @@ namespace Leftovers
             AddNoise(plateBreakNoise, NoiseCause.PlateBroken);
         }
 
-        public void MicrowaveAlarm()
+        public void MicrowaveAlarmTimedOut()
         {
-            AddNoise(Mathf.Max(1f, maximumNoise) * MicrowaveAlarmBarFraction, NoiseCause.MicrowaveBeep);
+            firstSlamWarningUntil = 0f;
+            AddNoise(Mathf.Max(1f, maximumNoise), NoiseCause.MicrowaveBeep);
         }
 
         public void AddNoise(float amount)

@@ -15,17 +15,27 @@ namespace Leftovers
         ProductInteractor productInteractor;
         ProductHidingSpots productHidingSpots;
         FridgeDoorAlarm[] fridgeAlarms;
+        Microwave microwave;
         ProductInteractable highlightedProduct;
         Renderer highlightedHandle;
         Renderer[] highlightedRenderers;
         MaterialPropertyBlock[] originalColors;
         bool[] rendererWasVisible;
         GUIStyle labelStyle;
-        GUIStyle productNameStyle;
-        GUIStyle productControlStyle;
+        GUIStyle promptStyle;
+        GUIStyle promptKeyStyle;
+        readonly GUIContent promptContent = new GUIContent();
+        static readonly Color PromptInk = new Color(1f, .98f, .94f);
+        static readonly Color PromptShadow = new Color(0f, 0f, 0f, .8f);
+        const string DoorControl = "LMB";
+        const float HintFadeIn = .3f;
+        const float HintHold = 3f;
+        const float HintFadeOut = 1f;
+        const float HintDuration = HintFadeIn + HintHold + HintFadeOut;
+        float startupHintTime;
         GUIStyle wrongIngredientStyle;
         GUIStyle requestStyle;
-        GUIStyle fridgeWarningStyle;
+        GUIStyle applianceWarningStyle;
         GUIStyle pauseHintStyle;
         UIDocument pauseDocument;
         PanelSettings pausePanelSettings;
@@ -46,6 +56,7 @@ namespace Leftovers
             cabinetInteractor = GetComponent<MouseCabinetInteractor>();
             productInteractor = GetComponent<ProductInteractor>();
             productHidingSpots = GetComponent<ProductHidingSpots>();
+            microwave = FindObjectOfType<Microwave>();
             fridgeAlarms = FindObjectsOfType<FridgeDoorAlarm>();
             if (productHidingSpots != null)
             {
@@ -69,6 +80,11 @@ namespace Leftovers
         {
             bool paused = IsGamePaused();
             UpdatePauseMenu(paused);
+            if (!paused && startupHintTime < HintDuration && firstPersonController != null &&
+                firstPersonController.isActiveAndEnabled && firstPersonController.playerCanMove)
+            {
+                startupHintTime += Time.deltaTime;
+            }
 
             UpdateFridgeWarningTime();
             UpdateIngredientPrompt();
@@ -224,37 +240,59 @@ namespace Leftovers
             }
             DrawWrongIngredient();
 
-            if (HasFridgeWarning())
+            if (StartupHintVisible && Event.current.type == EventType.Repaint)
             {
-                DrawFridgeWarning();
+                DrawStartupHint();
             }
 
-            if (productInteractor == null)
+            if (microwave != null && microwave.NeedsDoorOpened)
+            {
+                DrawApplianceWarning("Open the microwave door!", 0f, showBackground: false);
+            }
+            else if (HasFridgeWarning())
+            {
+                DrawApplianceWarning("Fridge left open. Close the door!", GetFridgeWarningShake(), showBackground: true);
+            }
+
+            if (productInteractor == null || Event.current.type != EventType.Repaint)
             {
                 return;
             }
 
             if (productInteractor.HeldProduct != null)
             {
-                string heldControl = productInteractor.CanPlaceHeldProduct
-                    ? "[E] Place"
-                    : "[E] Drop";
                 if (cabinetInteractor != null && (cabinetInteractor.Held != null ||
                     (cabinetInteractor.Hovered != null && cabinetInteractor.Hovered.CanClose)))
                 {
                     DrawMouseInteractionPrompt();
                     return;
                 }
-                DrawProductPrompt(productInteractor.HeldProduct.DisplayName, productInteractor.PrepControl() ?? heldControl);
+                string prep = productInteractor.PrepControl();
+                if (!string.IsNullOrEmpty(prep))
+                {
+                    // PrepControl also returns recipe hints that have no input binding.
+                    if (prep.StartsWith("[E] ", System.StringComparison.Ordinal))
+                        DrawInteractionPrompt(prep.Substring(4), "E");
+                    else
+                        DrawInteractionPrompt(prep);
+                }
+                else if (productInteractor.CanPlaceHeldProduct)
+                {
+                    DrawInteractionPrompt("Place on table", "E");
+                }
+                else
+                {
+                    DrawInteractionPrompt("Drop " + productInteractor.HeldProduct.DisplayName.ToLowerInvariant(), "E");
+                }
             }
             else if (productInteractor.TargetedProduct != null)
             {
-                DrawProductPrompt(productInteractor.TargetedProduct.DisplayName, "[E] Pick up");
+                DrawInteractionPrompt("Pick up " + productInteractor.TargetedProduct.DisplayName.ToLowerInvariant(), "E");
             }
             else
             {
                 string hint = productInteractor.PrepHint();
-                if (hint != null) DrawProductPrompt("Sandwich", hint);
+                if (!string.IsNullOrEmpty(hint)) DrawInteractionPrompt(hint);
                 else DrawMouseInteractionPrompt();
             }
         }
@@ -263,7 +301,7 @@ namespace Leftovers
         {
             if (cabinetInteractor != null && cabinetInteractor.Held != null && cabinetInteractor.Held.slidesOut)
             {
-                DrawProductPrompt("Drawer", "Drag to slide");
+                DrawInteractionPrompt("Hold to slide drawer", DoorControl);
                 return;
             }
 
@@ -277,7 +315,7 @@ namespace Leftovers
 
                 if (handle != null && handle.Door != null)
                 {
-                    DrawProductPrompt(GetDoorName(handle.Door), "[Hold LMB] Drag");
+                    DrawDoorPrompt(GetDoorName(handle.Door), handle.Door.ClickCloses);
                     return;
                 }
             }
@@ -292,26 +330,30 @@ namespace Leftovers
 
                 if (part != null)
                 {
-                    string partName = part.slidesOut ? "Drawer" : "Cabinet";
-                    string control = part.CanClose ? "Drag to close" : "Drag to open";
-                    DrawProductPrompt(partName, control);
+                    string partName = part.slidesOut ? "drawer" : "cabinet";
+                    DrawDoorPrompt(partName, part.CanClose);
                 }
             }
+        }
+
+        void DrawDoorPrompt(string name, bool canClose)
+        {
+            DrawInteractionPrompt((canClose ? "Hold to close " : "Hold to open ") + name, DoorControl);
         }
 
         string GetDoorName(FridgeDoor door)
         {
             if (door.GetComponentInParent<Microwave>() != null)
             {
-                return "Microwave";
+                return "microwave";
             }
 
             if (door.transform.root.name.Contains("Fridge"))
             {
-                return "Fridge";
+                return "fridge";
             }
 
-            return "Door";
+            return "door";
         }
 
         void CreateStyles()
@@ -324,19 +366,20 @@ namespace Leftovers
             labelStyle = new GUIStyle(GUI.skin.label);
             labelStyle.alignment = TextAnchor.MiddleCenter;
             labelStyle.normal.textColor = Color.white;
-            productNameStyle = new GUIStyle(labelStyle);
-            productNameStyle.fontSize = 32;
-            productNameStyle.fontStyle = FontStyle.Bold;
-            productNameStyle.normal.textColor = Color.white;
-            productControlStyle = new GUIStyle(labelStyle);
-            productControlStyle.fontSize = 20;
+            promptStyle = new GUIStyle(labelStyle);
+            promptStyle.fontStyle = FontStyle.Bold;
+            promptStyle.padding = new RectOffset();
+            promptStyle.wordWrap = true;
+            promptStyle.normal.textColor = PromptInk;
+            promptKeyStyle = new GUIStyle(promptStyle);
+            promptKeyStyle.wordWrap = false;
             requestStyle = new GUIStyle(labelStyle);
             requestStyle.alignment = TextAnchor.MiddleLeft;
             requestStyle.fontSize = 20;
             requestStyle.wordWrap = true;
-            fridgeWarningStyle = new GUIStyle(requestStyle);
-            fridgeWarningStyle.alignment = TextAnchor.MiddleCenter;
-            fridgeWarningStyle.normal.textColor = new Color(1f, 0.35f, 0.35f, 1f);
+            applianceWarningStyle = new GUIStyle(requestStyle);
+            applianceWarningStyle.alignment = TextAnchor.MiddleCenter;
+            applianceWarningStyle.normal.textColor = new Color(1f, 0.35f, 0.35f, 1f);
             pauseHintStyle = new GUIStyle(labelStyle);
             pauseHintStyle.fontSize = 14;
             pauseHintStyle.normal.textColor = Color.white;
@@ -379,40 +422,118 @@ namespace Leftovers
             return false;
         }
 
-        void DrawFridgeWarning()
+        void DrawApplianceWarning(string warningText, float shake, bool showBackground)
         {
-            string warningText = "Fridge left open. Close the door!";
             float width = Mathf.Min(420f, Screen.width - 32f);
-            float textHeight = fridgeWarningStyle.CalcHeight(new GUIContent(warningText), width - 32f);
+            float textHeight = applianceWarningStyle.CalcHeight(new GUIContent(warningText), width - 32f);
             float height = Mathf.Max(52f, textHeight + 24f);
             float left = (Screen.width - width) * 0.5f;
             float top = Screen.height - height - 16f;
 
-            Rect panel = new Rect(left, top, width, height);
-            Color backgroundColor = new Color(0f, 0f, 0f, 0.7f);
-            GUI.DrawTexture(panel, Texture2D.whiteTexture, ScaleMode.StretchToFill,
-                true, 0f, backgroundColor, 0f, 20f);
-            float textLeft = left + 16f + GetFridgeWarningShake();
-            GUI.Label(new Rect(textLeft, top + 12f, width - 32f, height - 24f), warningText, fridgeWarningStyle);
+            if (showBackground)
+            {
+                Rect panel = new Rect(left, top, width, height);
+                Color backgroundColor = new Color(0f, 0f, 0f, 0.7f);
+                GUI.DrawTexture(panel, Texture2D.whiteTexture, ScaleMode.StretchToFill,
+                    true, 0f, backgroundColor, 0f, 20f);
+            }
+            float textLeft = left + 16f + shake;
+            GUI.Label(new Rect(textLeft, top + 12f, width - 32f, height - 24f), warningText, applianceWarningStyle);
         }
 
-        void DrawProductPrompt(string productName, string controlText)
+        bool StartupHintVisible => startupHintTime > 0f && startupHintTime < HintDuration;
+        float StartupHintTop => Screen.height * .54f + Mathf.Min(Screen.width * .03f, Screen.height * .06f);
+
+        void DrawStartupHint()
         {
-            float width = 360f;
-            float height = 105f;
-            float left = Screen.width * 0.5f - width * 0.5f;
-            float top = Screen.height * 0.5f + 55f;
-            Rect panel = new Rect(left, top, width, height);
+            float fadeIn = Mathf.SmoothStep(0f, 1f, startupHintTime / HintFadeIn);
+            float fadeOut = Mathf.SmoothStep(0f, 1f, (HintDuration - startupHintTime) / HintFadeOut);
+            Color ink = PromptInk;
+            ink.a = .85f * fadeIn * fadeOut;
+            float scale = Mathf.Min(Screen.width / 736f, Screen.height / 414f);
+            float key = 22f * scale;
+            float space = 2f * scale;
+            float gap = 10f * scale;
+            float cluster = 3f * key + 2f * space;
+            promptStyle.fontSize = Mathf.Max(1, Mathf.RoundToInt(17f * scale));
+            promptKeyStyle.fontSize = Mathf.Max(1, Mathf.RoundToInt(15f * scale));
+            promptContent.text = "Move";
+            float moveWidth = Mathf.Ceil(promptStyle.CalcSize(promptContent).x);
+            float width = cluster + gap + moveWidth;
+            float left = Mathf.Round((Screen.width - width) * .5f);
+            float top = Mathf.Round(StartupHintTop);
+            float row = key + space;
+            float middle = top + row * .5f;
 
-            Color previousColor = GUI.color;
-            GUI.color = new Color(0f, 0f, 0f, 0.32f);
-            GUI.DrawTexture(panel, Texture2D.whiteTexture);
-            GUI.color = previousColor;
-
-            GUI.Label(new Rect(left, top + 8f, width, 44f), productName, productNameStyle);
-            GUI.Label(new Rect(left, top + 57f, width, 32f), controlText, productControlStyle);
+            DrawStartupKey(new Rect(left + row, top, key, key), "W", ink, scale);
+            DrawStartupKey(new Rect(left, top + row, key, key), "A", ink, scale);
+            DrawStartupKey(new Rect(left + row, top + row, key, key), "S", ink, scale);
+            DrawStartupKey(new Rect(left + 2f * row, top + row, key, key), "D", ink, scale);
+            float moveLeft = left + cluster + gap;
+            DrawPromptText(new Rect(moveLeft, middle, moveWidth, key), "Move", promptStyle, ink, scale);
         }
-        
+
+        void DrawStartupKey(Rect face, string key, Color ink, float scale)
+        {
+            Vector4 border = new Vector4(1.5f, 1.5f, 1.5f, 3f) * scale;
+            GUI.DrawTexture(face, Texture2D.whiteTexture, ScaleMode.StretchToFill,
+                true, 0f, ink, border, 4f * scale);
+            DrawPromptText(face, key, promptKeyStyle, ink, scale);
+        }
+
+        void DrawPromptText(Rect bounds, string text, GUIStyle style, Color ink, float scale)
+        {
+            promptContent.text = text;
+            Rect shadow = bounds;
+            shadow.position += new Vector2(scale, 2f * scale);
+            Color shadowInk = PromptShadow;
+            shadowInk.a *= ink.a;
+            style.normal.textColor = shadowInk;
+            GUI.Label(shadow, promptContent, style);
+            style.normal.textColor = ink;
+            GUI.Label(bounds, promptContent, style);
+        }
+
+        void DrawInteractionPrompt(string action, string key = null)
+        {
+            float scale = Mathf.Clamp(Screen.height / 900f, .7f, 2f);
+            float keyHeight = Mathf.Round(40f * scale);
+            float gap = key == null ? 0f : Mathf.Round(12f * scale);
+            promptKeyStyle.fontSize = Mathf.RoundToInt(23f * scale);
+            promptStyle.fontSize = Mathf.RoundToInt(24f * scale);
+
+            float keyWidth = 0f;
+            if (key != null)
+            {
+                promptContent.text = key;
+                keyWidth = Mathf.Max(keyHeight, Mathf.Ceil(promptKeyStyle.CalcSize(promptContent).x + 14f * scale));
+            }
+
+            promptContent.text = action;
+            float availableWidth = Mathf.Max(1f, Screen.width - 24f - gap - keyWidth);
+            float textWidth = Mathf.Min(Mathf.Ceil(promptStyle.CalcSize(promptContent).x), availableWidth);
+            float rowHeight = Mathf.Max(keyHeight, promptStyle.CalcHeight(promptContent, textWidth));
+            float left = Mathf.Round((Screen.width - keyWidth - gap - textWidth) * .5f);
+            float top = Mathf.Round(Screen.height * .5f + 50f * scale);
+            if (StartupHintVisible)
+                top = Mathf.Min(top, StartupHintTop - rowHeight - 6f * scale);
+
+            if (key != null)
+            {
+                Rect face = new Rect(left, top + (rowHeight - keyHeight) * .5f, keyWidth, keyHeight);
+                float radius = 7f * scale;
+                GUI.DrawTexture(face, Texture2D.whiteTexture, ScaleMode.StretchToFill,
+                    true, 0f, new Color(0f, 0f, 0f, .55f), 0f, radius);
+                Vector4 border = new Vector4(2f, 2f, 2f, 4f) * scale;
+                GUI.DrawTexture(face, Texture2D.whiteTexture, ScaleMode.StretchToFill,
+                    true, 0f, PromptInk, border, radius);
+                promptKeyStyle.normal.textColor = PromptInk;
+                GUI.Label(face, key, promptKeyStyle);
+            }
+
+            Rect label = new Rect(left + keyWidth + gap, top, textWidth, rowHeight);
+            DrawPromptText(label, action, promptStyle, PromptInk, scale);
+        }
 
         void DrawPauseHint()
         {

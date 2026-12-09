@@ -8,11 +8,16 @@ namespace Leftovers
     {
         const float WarningFadeSeconds = 0.3f;
         const float WarningPulseSeconds = 3.2f;
+        const float NoticeableWarningVisibility = 0.4f;
+        const float SlamFlyoutSeconds = 2.5f;
+        const float SlamFadeInSeconds = 0.25f;
+        const float SlamFadeOutSeconds = 0.6f;
 
         [SerializeField] KitchenNoise kitchenNoise;
 
         GUIStyle labelStyle;
         GUIStyle levelStyle;
+        GUIStyle slamFlyoutStyle;
         GUIStyle shadowStyle;
         Texture2D panelTexture;
         Texture2D thumbTexture;
@@ -44,9 +49,10 @@ namespace Leftovers
         void UpdateWarning(float seconds)
         {
             float targetVisibility = 0f;
-            if (kitchenNoise.isActiveAndEnabled && displayedNoise >= KitchenNoise.LoudThreshold)
+            if (kitchenNoise.isActiveAndEnabled && displayedNoise >= KitchenNoise.QuietThreshold)
             {
-                targetVisibility = 1f;
+                targetVisibility = displayedNoise >= KitchenNoise.LoudThreshold
+                    ? 1f : NoticeableWarningVisibility;
             }
 
             warningVisibility = Mathf.MoveTowards(warningVisibility, targetVisibility,
@@ -79,9 +85,22 @@ namespace Leftovers
 
             GUI.DrawTexture(new Rect(0f, 0f, 800f, 184f), panelTexture);
             DrawNoiseLevel();
+            DrawSlamFlyout();
 
             GUI.color = originalColor;
             GUI.matrix = originalMatrix;
+        }
+
+        void DrawSlamFlyout()
+        {
+            float age = Time.time - kitchenNoise.FirstSlamTime;
+            if (kitchenNoise.LimitReached || age >= SlamFlyoutSeconds) return;
+
+            float fadeIn = Mathf.SmoothStep(0f, 1f, age / SlamFadeInSeconds);
+            float fadeOut = Mathf.SmoothStep(0f, 1f, (SlamFlyoutSeconds - age) / SlamFadeOutSeconds);
+            GUI.color = new Color(1f, 1f, 1f, fadeIn * fadeOut);
+            float rise = 48f * age / SlamFlyoutSeconds;
+            DrawLabel(new Rect(0f, -68f - rise, 800f, 60f), "Slam again and you lose!", slamFlyoutStyle);
         }
 
         void LateUpdate()
@@ -268,6 +287,9 @@ namespace Leftovers
             levelStyle = new GUIStyle(labelStyle);
             levelStyle.fontSize = 42;
             levelStyle.alignment = TextAnchor.MiddleRight;
+            slamFlyoutStyle = new GUIStyle(levelStyle);
+            slamFlyoutStyle.alignment = TextAnchor.MiddleCenter;
+            slamFlyoutStyle.normal.textColor = new Color32(255, 94, 94, 255);
             shadowStyle = new GUIStyle(labelStyle);
             shadowStyle.normal.textColor = new Color32(28, 20, 17, 190);
         }
