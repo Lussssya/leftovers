@@ -5,7 +5,7 @@ using UnityEngine.UIElements;
 
 namespace Leftovers
 {
-    internal enum KitchenOutcome { Win, NoiseLoss, OutOfPlates }
+    internal enum KitchenOutcome { Win, NoiseLoss, OutOfPlates, SecretBedroom, SecretParents }
 
     internal sealed class KitchenResultOverlay : VisualElement
     {

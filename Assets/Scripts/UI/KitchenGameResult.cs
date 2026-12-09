@@ -10,6 +10,7 @@ namespace Leftovers
         const string BestTimePreference = "Leftovers.BestSandwichCentiseconds";
 
         public string menuScene = "Intro";
+        public float secretEndingFadeSeconds = .4f;
         public float tableSettleSeconds = .25f;
         public bool Finished { get; private set; }
         public bool Won { get; private set; }
@@ -52,6 +53,11 @@ namespace Leftovers
             if (tabletop != null) table = tabletop.GetComponent<Collider>();
             plateSupply = FindObjectOfType<KitchenPlateSupply>();
             if (plateSupply != null) plateSupply.OutOfPlates += OnOutOfPlates;
+            gameObject.AddComponent<BedroomSecrets>();
+            FridgeHum fridge = FindObjectOfType<FridgeHum>();
+            if (fridge != null && fridge.lowerDoor != null)
+                fridge.lowerDoor.gameObject.AddComponent<FridgeRestartNote>();
+            while (RestartTransition.IsRunning) yield return null;
             ready = true;
         }
 
@@ -192,6 +198,12 @@ namespace Leftovers
             EndGame(KitchenOutcome.OutOfPlates, null);
         }
 
+        public void SecretEnding(bool parents)
+        {
+            if (parents) EndGame(KitchenOutcome.SecretParents, null);
+            else EndGame(KitchenOutcome.SecretBedroom, null);
+        }
+
         void EndGame(KitchenOutcome outcome, string reason)
         {
             if (Finished) return;
@@ -217,6 +229,11 @@ namespace Leftovers
 
         void MakeScreen(KitchenOutcome outcome, string reason)
         {
+            if (outcome == KitchenOutcome.SecretBedroom || outcome == KitchenOutcome.SecretParents)
+            {
+                StartCoroutine(ShowSecretEnding(outcome == KitchenOutcome.SecretParents));
+                return;
+            }
             int runTime = Mathf.RoundToInt(ElapsedSeconds * 100f);
             bool newBest = false;
             string bestTimeText = null;
@@ -247,6 +264,54 @@ namespace Leftovers
                 bestTimeText, newBest, peakNoisePercent, Restart, MainMenu);
             root.Add(overlay);
             StartCoroutine(overlay.Reveal());
+        }
+
+        IEnumerator ShowSecretEnding(bool parents)
+        {
+            UIDocument document = gameObject.AddComponent<UIDocument>();
+            panel = Instantiate(Resources.Load<PanelSettings>("CrosshairPanel"));
+            panel.scaleMode = PanelScaleMode.ScaleWithScreenSize;
+            panel.referenceResolution = new Vector2Int(1152, 648);
+            document.panelSettings = panel;
+            document.sortingOrder = 1000;
+            VisualElement root = document.rootVisualElement;
+            root.style.position = Position.Absolute;
+            root.style.left = 0; root.style.right = 0; root.style.top = 0; root.style.bottom = 0;
+            root.style.backgroundColor = Color.black;
+            root.style.justifyContent = Justify.Center;
+            root.style.alignItems = Align.Center;
+            for (float time = 0f; time < secretEndingFadeSeconds; time += Time.unscaledDeltaTime)
+            {
+                root.style.opacity = Mathf.SmoothStep(0f, 1f, time / secretEndingFadeSeconds);
+                yield return null;
+            }
+            root.style.opacity = 1f;
+            yield return new WaitForSecondsRealtime(.6f);
+            string message = "You went to bed hungry.\nTomorrow is another day, right?";
+            string number = "SECRET ENDING 1/2";
+            if (parents)
+            {
+                message = "You woke your parents.\nYou heard a belt buckle.\nSuddenly, you weren't hungry anymore.";
+                number = "SECRET ENDING 2/2";
+            }
+            Label title = new Label(number);
+            title.style.fontSize = 32;
+            title.style.color = new Color(1f, .85f, .55f);
+            title.style.marginBottom = 28;
+            root.Add(title);
+            Label detail = new Label(message);
+            detail.style.fontSize = 24;
+            detail.style.color = Color.white;
+            detail.style.unityTextAlign = TextAnchor.MiddleCenter;
+            detail.style.whiteSpace = WhiteSpace.Normal;
+            detail.style.maxWidth = Length.Percent(85);
+            detail.style.marginBottom = 36;
+            root.Add(detail);
+            Button menu = new Button(MainMenu) { text = "Main menu" };
+            menu.style.width = 240;
+            menu.style.height = 48;
+            menu.style.fontSize = 22;
+            root.Add(menu);
         }
 
         int UpdateBestTime(int runTime, out bool newBest)
