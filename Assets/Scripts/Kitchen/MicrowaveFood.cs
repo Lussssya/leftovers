@@ -18,6 +18,9 @@ namespace Leftovers
         float coolingTime = -1f;
         float steamRate = 7f;
 
+        internal ProductInteractable ServingPlate { get; set; }
+        internal event System.Action<Collision> DropContact;
+        bool droppedFromHand;
         Rigidbody body;
         BoxCollider[] solidParts;
         RaycastHit[] hits = new RaycastHit[64];
@@ -80,6 +83,7 @@ namespace Leftovers
 
         public void Hold()
         {
+            droppedFromHand = false;
             IsHeld = true;
             if (body != null)
             {
@@ -90,6 +94,7 @@ namespace Leftovers
 
         public void Place()
         {
+            droppedFromHand = false;
             IsHeld = false;
             if (body != null)
             {
@@ -100,6 +105,8 @@ namespace Leftovers
 
         public void Drop()
         {
+            droppedFromHand = IsHeld;
+            if (droppedFromHand && ServingPlate != null) ServingPlate.PlateSupply?.WatchForLanding(ServingPlate);
             IsHeld = false;
             transform.SetParent(null, true);
             if (body != null)
@@ -107,6 +114,11 @@ namespace Leftovers
                 body.isKinematic = false;
                 body.useGravity = true;
             }
+        }
+
+        void OnCollisionEnter(Collision collision)
+        {
+            if (droppedFromHand) DropContact?.Invoke(collision);
         }
 
         public bool CanReach(Vector3 position)

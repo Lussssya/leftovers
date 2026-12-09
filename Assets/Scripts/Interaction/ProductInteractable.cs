@@ -36,6 +36,7 @@ namespace Leftovers
         bool hasSavedRigidbodyState;
         AssemblyTable placedTable;
         internal event System.Action<ProductInteractable, Collision> DropContact;
+        internal KitchenPlateSupply PlateSupply { get; set; }
 
         public bool IsHeld { get; private set; }
         internal bool IsExtraFood { get { return extraFood; } }
@@ -331,6 +332,7 @@ namespace Leftovers
             productRigidbody.useGravity = true;
             productRigidbody.detectCollisions = true;
             productRigidbody.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+            PlateSupply?.WatchForLanding(this);
             hasSavedRigidbodyState = false;
             IsHeld = false;
         }
@@ -372,7 +374,9 @@ namespace Leftovers
 
             KeepRigidbodyFixed();
             placedTable = table;
+            bool wasHeld = IsHeld;
             IsHeld = false;
+            PlateSupply?.PlayPlacement(this, fromDrop: !wasHeld);
             return true;
         }
 

@@ -41,7 +41,7 @@ namespace Leftovers
         {
             if (Time.timeScale == 0f || Input.GetKeyDown(KeyCode.Escape))
             {
-                Release(false);
+                ReleaseOnPause();
                 return;
             }
 
@@ -137,6 +137,7 @@ namespace Leftovers
                 MicrowaveFood served = Held;
                 Held = null;
                 Physics.SyncTransforms();
+                if (served.ServingPlate != null) served.ServingPlate.PlateSupply?.PlayPlacement(served.ServingPlate);
                 KitchenGameResult result = FindObjectOfType<KitchenGameResult>();
                 if (result != null) result.ServeFood(served);
                 return;
@@ -164,10 +165,12 @@ namespace Leftovers
 
         void OnApplicationFocus(bool focused)
         {
-            if (!focused)
-            {
-                Release(false);
-            }
+            if (!focused) ReleaseOnPause();
+        }
+
+        void ReleaseOnPause()
+        {
+            if (Held != null && Held.ServingPlate == null) Release(false);
         }
     }
 }

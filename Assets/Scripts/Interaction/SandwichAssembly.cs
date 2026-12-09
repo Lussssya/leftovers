@@ -14,7 +14,7 @@ namespace Leftovers
         [SerializeField] Collider assemblySurface;
         [SerializeField] Mesh knifeMesh;
         [SerializeField] Transform knifeSpawnPoint;
-        [SerializeField] ProductInteractable[] rackPlates;
+        [SerializeField] KitchenPlateSupply plateSupply;
 
         enum Step { Bread, Cheese, Fillings, Finished }
 
@@ -29,14 +29,13 @@ namespace Leftovers
         Transform bottomBread;
         Transform cheese;
         Transform firstSlice;
-        Transform ketchup;
         ProductInteractable knife;
         MicrowaveFood food;
         Step step;
         int slicesPlaced;
         float layerTop;
         readonly List<MeshRenderer> stackLayers = new List<MeshRenderer>();
-        Renderer topSlice;
+        readonly List<KetchupCoating> ketchupCoatings = new List<KetchupCoating>();
         BoxCollider stackCollider;
         bool ready;
         bool cut;
@@ -56,9 +55,9 @@ namespace Leftovers
 
         void ResizeRackPlates()
         {
-            if (rackPlates == null) return;
+            if (plateSupply == null) return;
 
-            foreach (ProductInteractable plate in rackPlates)
+            foreach (ProductInteractable plate in plateSupply.Plates)
             {
                 if (plate == null) continue;
 
@@ -75,6 +74,7 @@ namespace Leftovers
 
         void OnEnable()
         {
+            if (food != null) food.DropContact += OnSandwichContact;
             if (kitchenHud == null) return;
             kitchenHud.IngredientsDelivered += BeginAssembly;
             if (kitchenHud.RoundCompleted) BeginAssembly();
@@ -83,22 +83,22 @@ namespace Leftovers
         void OnDisable()
         {
             if (kitchenHud != null) kitchenHud.IngredientsDelivered -= BeginAssembly;
+            if (food != null) food.DropContact -= OnSandwichContact;
         }
 
         void BeginAssembly()
         {
             if (ready) return;
-            Vector3 position = layerSlots[0].position + transform.forward * 0.23f;
-            position = TablePoint(position);
             finishedSandwich.SetParent(null, true);
-            finishedSandwich.SetPositionAndRotation(position, layerSlots[0].rotation);
+            ReturnSandwichToTable();
             food = finishedSandwich.GetComponent<MicrowaveFood>();
+            food.DropContact += OnSandwichContact;
             food.enabled = false;
             bottomBread = HideLayer("Bottom toast");
             cheese = HideLayer("Cheese");
             firstSlice = HideLayer("First slice");
             HideLayer("Second slice");
-            ketchup = HideLayer("Ketchup");
+            HideLayer("Ketchup");
             finishedSandwich.gameObject.SetActive(true);
             MountDeliveredPlate();
             RestKnife();
@@ -114,8 +114,9 @@ namespace Leftovers
             float slotWidth = plateSlot.GetComponent<MeshFilter>().sharedMesh.bounds.size.x;
             Transform plateSurface = plateSlot;
 
-            foreach (ProductInteractable plate in rackPlates)
+            foreach (ProductInteractable plate in plateSupply.Plates)
             {
+                if (!plate.gameObject.activeSelf) continue;
                 if (!plate.IsOnTable(assemblyTable))
                 {
                     plate.enabled = false;
@@ -126,6 +127,7 @@ namespace Leftovers
                 Vector3 plateSize = Vector3.Scale(plate.GetComponent<MeshFilter>().sharedMesh.bounds.size, plateScale);
                 float sandwichScale = plateSize.x / (slotWidth * plateWidthMultiplier);
                 finishedSandwich.localScale = Vector3.one * sandwichScale;
+                food.ServingPlate = plate;
                 plate.AttachToLayer(plateSlot);
                 plateSurface = plate.transform;
                 plateSlot.GetComponent<Renderer>().enabled = false;
@@ -138,6 +140,24 @@ namespace Leftovers
             }
 
             layerTop = GetPlateCenterHeight(plateSurface);
+        }
+
+        void OnSandwichContact(Collision collision)
+        {
+            ProductInteractable broken = food.ServingPlate;
+            if (broken == null || !plateSupply.TryBreak(broken, collision)) return;
+            food.ServingPlate = plateSupply.FindIntactPlate();
+            if (food.ServingPlate == null) return;
+
+            food.Place();
+            ReturnSandwichToTable();
+            food.ServingPlate.AttachToLayer(broken.transform.parent);
+        }
+
+        void ReturnSandwichToTable()
+        {
+            Vector3 position = layerSlots[0].position + transform.forward * 0.23f;
+            finishedSandwich.SetPositionAndRotation(TablePoint(position), layerSlots[0].rotation);
         }
 
         float GetPlateCenterHeight(Transform plate)
@@ -159,6 +179,11 @@ namespace Leftovers
             Transform layer = finishedSandwich.Find(layerName);
             layer.gameObject.SetActive(false);
             return layer;
+        }
+
+        internal bool IsRackPlate(ProductInteractable product)
+        {
+            return product != null && plateSupply != null && System.Array.IndexOf(plateSupply.Plates, product) >= 0;
         }
 
         internal bool IsKnife(ProductInteractable product)
@@ -224,10 +249,16 @@ namespace Leftovers
             return surface != null && surface.transform.IsChildOf(finishedSandwich);
         }
 
+        bool CanApplyKetchup(ProductInteractable held, RaycastHit hit)
+        {
+            return held.DisplayName == "Ketchup" && CanAddToppings() && AimsAtPlate(hit);
+        }
+
         public string ActionPrompt(ProductInteractable held, RaycastHit hit, Ray aim)
         {
             if (held == null) return null;
-            if (held.DisplayName == tomatoSliceName && CanReceiveSlices())
+            if (CanApplyKetchup(held, hit)) return "[E] Add ketchup";
+            if (held.DisplayName == tomatoSliceName && CanAddToppings())
             {
                 Vector3 point;
                 if (IsPlateSurface(hit.collider) && TryGetSlicePoint(aim, out point)) return "[E] Place on sandwich";
@@ -241,7 +272,6 @@ namespace Leftovers
             }
             if (!AimsAtPlate(hit)) return null;
             if (!FitsNextLayer(held)) return Hint();
-            if (held.DisplayName == "Ketchup") return "[E] Add ketchup";
             return "[E] Place on sandwich";
         }
 
@@ -271,8 +301,6 @@ namespace Leftovers
                     return product.DisplayName == "Toast";
                 case Step.Cheese:
                     return product.DisplayName == "Cheese";
-                case Step.Fillings:
-                    return product.DisplayName == "Ketchup";
                 default:
                     return false;
             }
@@ -326,7 +354,7 @@ namespace Leftovers
             return center;
         }
 
-        bool CanReceiveSlices()
+        bool CanAddToppings()
         {
             if (!ready || !isActiveAndEnabled) return false;
             if (step == Step.Fillings) return true;
@@ -358,7 +386,7 @@ namespace Leftovers
         void OnSliceDropContact(ProductInteractable slice, Collision collision)
         {
             if (slice.IsHeld || slice.IsOnTable(assemblyTable) || !IsPlateSurface(collision.collider) ||
-                !CanReceiveSlices()) return;
+                !CanAddToppings()) return;
 
             Vector3 center = slice.GetComponent<MeshRenderer>().bounds.center;
             Ray down = new Ray(new Vector3(center.x, stackCollider.bounds.max.y + 0.1f, center.z), Vector3.down);
@@ -384,7 +412,6 @@ namespace Leftovers
 
             float previousTop = stackCollider.bounds.max.y;
             float sliceTop = RestOnStack(model, SliceSupportHeight(model.bounds));
-            if (topSlice == null || sliceTop >= topSlice.bounds.max.y) topSlice = model;
             if (IsFinished && sliceTop > previousTop)
             {
                 food.steamOrigin.y += (sliceTop - previousTop) / finishedSandwich.lossyScale.y;
@@ -409,27 +436,36 @@ namespace Leftovers
             return height;
         }
 
-        void AddKetchup(ProductInteractable bottle)
+        void ApplyKetchup(Vector3 aimPoint)
         {
-            ketchup.gameObject.SetActive(true);
-            float originalHeight = ketchup.localPosition.y;
-            MeshRenderer sauce = ketchup.GetComponent<MeshRenderer>();
-            float supportHeight = layerTop;
-            if (topSlice != null)
+            // A new tomato slice starts with a clean surface, even after earlier squeezes.
+            while (ketchupCoatings.Count < stackLayers.Count)
             {
-                Bounds support = topSlice.bounds;
-                Bounds sauceBounds = sauce.bounds;
-                float fit = Mathf.Min(1f, Mathf.Min(support.size.x / sauceBounds.size.x, support.size.z / sauceBounds.size.z));
-                ketchup.localScale *= fit;
-                Vector3 offset = support.center - sauce.bounds.center;
-                offset.y = 0f;
-                ketchup.position += offset;
-                supportHeight = support.max.y;
+                MeshRenderer layer = stackLayers[ketchupCoatings.Count];
+                ketchupCoatings.Add(new KetchupCoating(layer, finishedSandwich));
             }
-            RestOnStack(sauce, supportHeight);
-            food.steamOrigin.y += ketchup.localPosition.y - originalHeight;
-            Vector3 bottleRest = finishedSandwich.position + transform.right * 0.4f - transform.forward * 0.16f;
-            bottle.PutOnCounter(TablePoint(bottleRest), finishedSandwich.rotation);
+
+            Vector3 localAim = finishedSandwich.InverseTransformPoint(aimPoint);
+            Vector2 aim = new Vector2(localAim.x, localAim.z);
+            Vector2 center = aim;
+            float closest = float.PositiveInfinity;
+            foreach (KetchupCoating coating in ketchupCoatings)
+                coating.FindNearestDryPoint(aim, ref closest, ref center);
+
+            if (float.IsPositiveInfinity(closest)) return;
+            float radius = food.bread.bounds.size.x * 0.17f / finishedSandwich.lossyScale.x;
+            foreach (KetchupCoating coating in ketchupCoatings) coating.Paint(center, radius);
+        }
+
+        void OnDestroy()
+        {
+            foreach (KetchupCoating coating in ketchupCoatings) coating.Dispose();
+        }
+
+        void FinishSandwich()
+        {
+            const float steamClearance = 0.012f;
+            food.steamOrigin.y = finishedSandwich.InverseTransformPoint(stackCollider.bounds.max).y + steamClearance;
             step = Step.Finished;
             food.enabled = true;
             food.Place();
@@ -470,7 +506,14 @@ namespace Leftovers
             release = false;
             if (held == null || !held.IsHeld) return false;
 
-            if (held.DisplayName == tomatoSliceName && CanReceiveSlices())
+            if (CanApplyKetchup(held, hit))
+            {
+                ApplyKetchup(hit.point);
+                if (!IsFinished) FinishSandwich();
+                return true;
+            }
+
+            if (held.DisplayName == tomatoSliceName && CanAddToppings())
             {
                 Vector3 point;
                 if (!IsPlateSurface(hit.collider) || !TryGetSlicePoint(aim, out point)) return false;
@@ -508,10 +551,6 @@ namespace Leftovers
                 PlaceLayer(held, cheese);
                 food.cheeseMesh = held.GetComponent<MeshFilter>();
                 step = Step.Fillings;
-            }
-            else if (step == Step.Fillings)
-            {
-                AddKetchup(held);
             }
             return true;
         }

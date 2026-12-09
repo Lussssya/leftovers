@@ -134,7 +134,7 @@ namespace Leftovers
                 kitchenHud.NotifyRequestedProductPlaced(product);
             }
 
-            PlayItemSound(placeClip);
+            if (product.PlateSupply == null) PlayItemSound(placeClip);
             return true;
         }
 
@@ -150,7 +150,7 @@ namespace Leftovers
             ProductInteractable product = HeldProduct;
             product.Drop(dropPosition, dropRotation);
             WatchDroppedProduct(product);
-            PlayItemSound(dropClip);
+            if (product.PlateSupply == null) PlayItemSound(dropClip);
             if (makeNoise && kitchenNoise != null)
             {
                 kitchenNoise.AddItemDropNoise();
@@ -184,7 +184,8 @@ namespace Leftovers
 
         void OnDroppedProductContact(ProductInteractable product, Collision collision)
         {
-            if (assemblyTable == null || kitchenHud == null || !kitchenHud.IsCurrentRequestedProduct(product))
+            if (!product.gameObject.activeSelf || assemblyTable == null || kitchenHud == null ||
+                !kitchenHud.IsCurrentRequestedProduct(product))
             {
                 StopWatchingDroppedProduct();
                 return;
@@ -212,6 +213,12 @@ namespace Leftovers
             position.y = origin.y + dropSurfaceOffset;
 
             Vector3 rayStart = position + Vector3.up * dropRayHeight;
+            bool droppingPlate = sandwichAssembly != null && sandwichAssembly.IsRackPlate(HeldProduct);
+            if (droppingPlate)
+            {
+                position.y = HeldProduct.transform.position.y;
+                rayStart.y = Mathf.Max(rayStart.y, position.y, interactionCamera.transform.position.y);
+            }
             RaycastHit hit;
             if (Physics.Raycast(
                 rayStart,
@@ -221,7 +228,9 @@ namespace Leftovers
                 interactionLayers,
                 QueryTriggerInteraction.Ignore))
             {
-                position = hit.point + Vector3.up * dropSurfaceOffset;
+                position.y = droppingPlate
+                    ? Mathf.Max(position.y, hit.point.y + Physics.defaultContactOffset)
+                    : hit.point.y + dropSurfaceOffset;
                 surface = hit.collider;
             }
 

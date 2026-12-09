@@ -146,7 +146,7 @@ namespace Leftovers
                 selectedName,
                 requestedName,
                 System.StringComparison.OrdinalIgnoreCase) &&
-                (productHidingSpots == null || productHidingSpots.CanCollectProduct(product));
+                (product.PlateSupply != null || productHidingSpots == null || productHidingSpots.CanCollectProduct(product));
         }
 
         void DrawWrongIngredient()

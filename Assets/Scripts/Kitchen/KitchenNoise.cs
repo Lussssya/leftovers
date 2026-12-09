@@ -18,7 +18,8 @@ namespace Leftovers
         CabinetCreak,
         CabinetClosing,
         DrawerSliding,
-        DrawerClosing
+        DrawerClosing,
+        PlateBroken
     }
 
     public class KitchenNoise : MonoBehaviour
@@ -41,6 +42,7 @@ namespace Leftovers
         [SerializeField] float recoveryPerSecond = 8f;
         [SerializeField] float movementNoisePerMeter = 4f;
         [SerializeField] float itemDropNoise = 18f;
+        [SerializeField, Min(0f)] float plateBreakNoise = 35f;
         [SerializeField] float soundNoisePerSecond = 24f;
         [SerializeField] float soundSensitivity = 2f;
         [SerializeField, Range(0f, 1f)] float quietSnoringVolume = 0.55f;
@@ -360,6 +362,11 @@ namespace Leftovers
         public void AddItemDropNoise()
         {
             AddNoise(itemDropNoise, NoiseCause.ProductDropped);
+        }
+
+        public void AddPlateBreakNoise()
+        {
+            AddNoise(plateBreakNoise, NoiseCause.PlateBroken);
         }
 
         public void AddNoise(float amount)

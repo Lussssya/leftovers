@@ -18,6 +18,7 @@ namespace Leftovers
         MicrowaveFood[] foods;
         KitchenNoise kitchenNoise;
         NoiseBarUI noiseBar;
+        KitchenPlateSupply plateSupply;
         Collider table;
         float settled;
         bool ready;
@@ -49,6 +50,8 @@ namespace Leftovers
             }
             GameObject tabletop = GameObject.Find("Dining tabletop");
             if (tabletop != null) table = tabletop.GetComponent<Collider>();
+            plateSupply = FindObjectOfType<KitchenPlateSupply>();
+            if (plateSupply != null) plateSupply.OutOfPlates += OnOutOfPlates;
             ready = true;
         }
 
@@ -60,7 +63,7 @@ namespace Leftovers
             {
                 if (noiseBar == null || !noiseBar.isActiveAndEnabled || noiseBar.IsFull)
                 {
-                    EndGame(false, GetNoiseLossReason());
+                    EndGame(KitchenOutcome.NoiseLoss, GetNoiseLossReason());
                 }
                 return;
             }
@@ -71,7 +74,7 @@ namespace Leftovers
             }
             if (served) settled += Time.deltaTime;
             else settled = 0f;
-            if (served && settled >= tableSettleSeconds) EndGame(true, null);
+            if (served && settled >= tableSettleSeconds) EndGame(KitchenOutcome.Win, null);
         }
 
         string GetNoiseLossReason()
@@ -104,6 +107,11 @@ namespace Leftovers
             if (kitchenNoise.LossCause == NoiseCause.ProductDropped)
             {
                 return "You dropped an item.";
+            }
+
+            if (kitchenNoise.LossCause == NoiseCause.PlateBroken)
+            {
+                return "A plate shattered.";
             }
 
             if (kitchenNoise.LossCause == NoiseCause.ShelfDoorSlam)
@@ -176,14 +184,19 @@ namespace Leftovers
             }
 
             if (ready && !Finished && FoodOnTable(food))
-                EndGame(true, null);
+                EndGame(KitchenOutcome.Win, null);
         }
 
-        void EndGame(bool won, string reason)
+        void OnOutOfPlates()
+        {
+            EndGame(KitchenOutcome.OutOfPlates, null);
+        }
+
+        void EndGame(KitchenOutcome outcome, string reason)
         {
             if (Finished) return;
             Finished = true;
-            Won = won;
+            Won = outcome == KitchenOutcome.Win;
             foreach (FirstPersonController player in FindObjectsOfType<FirstPersonController>())
             {
                 player.SetPaused(true);
@@ -199,10 +212,10 @@ namespace Leftovers
             Time.timeScale = 0f;
             UnityEngine.Cursor.lockState = CursorLockMode.None;
             UnityEngine.Cursor.visible = true;
-            MakeScreen(reason);
+            MakeScreen(outcome, reason);
         }
 
-        void MakeScreen(string reason)
+        void MakeScreen(KitchenOutcome outcome, string reason)
         {
             int runTime = Mathf.RoundToInt(ElapsedSeconds * 100f);
             bool newBest = false;
@@ -230,7 +243,7 @@ namespace Leftovers
             root.style.position = Position.Absolute;
             root.style.left = 0; root.style.right = 0; root.style.top = 0; root.style.bottom = 0;
 
-            KitchenResultOverlay overlay = new KitchenResultOverlay(Won, reason, FormatTime(runTime),
+            KitchenResultOverlay overlay = new KitchenResultOverlay(outcome, reason, FormatTime(runTime),
                 bestTimeText, newBest, peakNoisePercent, Restart, MainMenu);
             root.Add(overlay);
             StartCoroutine(overlay.Reveal());
@@ -277,6 +290,7 @@ namespace Leftovers
 
         void OnDestroy()
         {
+            if (plateSupply != null) plateSupply.OutOfPlates -= OnOutOfPlates;
             if (panel != null) Destroy(panel);
         }
     }

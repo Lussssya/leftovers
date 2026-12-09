@@ -5,6 +5,8 @@ using UnityEngine.UIElements;
 
 namespace Leftovers
 {
+    internal enum KitchenOutcome { Win, NoiseLoss, OutOfPlates }
+
     internal sealed class KitchenResultOverlay : VisualElement
     {
         readonly VisualElement shade;
@@ -15,9 +17,10 @@ namespace Leftovers
         readonly VisualElement actions;
         float elapsed;
 
-        public KitchenResultOverlay(bool won, string reason, string runTimeText, string bestTimeText,
+        public KitchenResultOverlay(KitchenOutcome outcome, string reason, string runTimeText, string bestTimeText,
             bool newBest, int? peakNoisePercent, Action replay, Action menu)
         {
+            bool won = outcome == KitchenOutcome.Win;
             name = "LossOverlay";
             if (won) name = "WinOverlay";
             styleSheets.Add(Resources.Load<StyleSheet>("KitchenResult"));
@@ -39,6 +42,12 @@ namespace Leftovers
                 heading = "You got away with it.";
                 replayText = "Play again";
             }
+            else if (outcome == KitchenOutcome.OutOfPlates)
+            {
+                symbol.name = "BrokenPlate";
+                symbol.generateVisualContent += DrawBrokenPlate;
+                heading = "Out of plates.";
+            }
             else
             {
                 symbol.name = "BedroomDoor";
@@ -54,7 +63,7 @@ namespace Leftovers
                 Add(stats);
                 AddWinStats(runTimeText, bestTimeText, newBest, peakNoisePercent);
             }
-            else
+            else if (!string.IsNullOrEmpty(reason))
             {
                 detail = AddLabel(this, reason, "result-detail");
             }
@@ -156,6 +165,40 @@ namespace Leftovers
             actions.style.opacity = buttons;
             if (buttons >= 1f && !actions.enabledSelf) actions.SetEnabled(true);
             symbol.MarkDirtyRepaint();
+        }
+
+        void DrawBrokenPlate(MeshGenerationContext context)
+        {
+            Painter2D painter = context.painter2D;
+            painter.strokeColor = new Color32(242, 165, 150, 255);
+            painter.fillColor = new Color32(55, 43, 49, 255);
+            painter.lineWidth = 2.8f;
+            painter.lineJoin = LineJoin.Round;
+            float split = 1f + 4f * Progress(elapsed, .45f, .35f);
+            Vector2 left = symbol.contentRect.center + Vector2.left * split;
+            Vector2 right = symbol.contentRect.center + new Vector2(split, split * .6f);
+            DrawPlateHalf(painter, left, true);
+            DrawPlateHalf(painter, right, false);
+        }
+
+        static void DrawPlateHalf(Painter2D painter, Vector2 center, bool left)
+        {
+            float side = left ? -1f : 1f;
+            painter.BeginPath();
+            painter.MoveTo(center + new Vector2(0, -25));
+            painter.BezierCurveTo(center + new Vector2(side * 33, -25),
+                center + new Vector2(side * 33, 25), center + new Vector2(0, 25));
+            painter.LineTo(center + new Vector2(4, 7));
+            painter.LineTo(center + new Vector2(-5, 2));
+            painter.LineTo(center + new Vector2(3, -9));
+            painter.ClosePath();
+            painter.Fill();
+            painter.Stroke();
+            painter.BeginPath();
+            painter.MoveTo(center + new Vector2(side * 9, -15));
+            painter.BezierCurveTo(center + new Vector2(side * 22, -8),
+                center + new Vector2(side * 22, 8), center + new Vector2(side * 9, 15));
+            painter.Stroke();
         }
 
         void DrawBedroomDoor(MeshGenerationContext context)

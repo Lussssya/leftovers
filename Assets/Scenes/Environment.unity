@@ -12945,6 +12945,7 @@ GameObject:
   - component: {fileID: 544902935}
   - component: {fileID: 544902937}
   - component: {fileID: 544902936}
+  - component: {fileID: 544902938}
   m_Layer: 0
   m_Name: Kitchen rug
   m_TagString: Untagged
@@ -13017,6 +13018,27 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 544902934}
   m_Mesh: {fileID: 4300000, guid: bd29b9926bc01be4391aae3bae30f064, type: 2}
+--- !u!65 &544902938
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 544902934}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 5.35, y: 0.028, z: 1.1}
+  m_Center: {x: 0.35, y: 0.024, z: 1.95}
 --- !u!1 &545851950
 GameObject:
   m_ObjectHideFlags: 0
@@ -20977,6 +20999,7 @@ GameObject:
   - component: {fileID: 840251484}
   - component: {fileID: 840251486}
   - component: {fileID: 840251485}
+  - component: {fileID: 1934289011}
   m_Layer: 0
   m_Name: AssemblyTableSetup
   m_TagString: Untagged
@@ -21031,13 +21054,28 @@ MonoBehaviour:
   kitchenHud: {fileID: 1471790029}
   todoList: {fileID: 1997496773}
   finishedSandwich: {fileID: 1336947255}
+  plateSupply: {fileID: 1934289011}
+  knifeSpawnPoint: {fileID: 1928070602}
+  knifeMesh: {fileID: 4300000, guid: 93e6460a696f5e25ac77280bb0ba9e2e, type: 2}
+  assemblySurface: {fileID: 191949908}
+--- !u!114 &1934289011
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 840251483}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b804bc0e788d4276bfe4d6ab0213e8d9, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
   rackPlates:
   - {fileID: 1934289001}
   - {fileID: 1934289003}
   - {fileID: 1934289005}
-  knifeSpawnPoint: {fileID: 1928070602}
-  knifeMesh: {fileID: 4300000, guid: 93e6460a696f5e25ac77280bb0ba9e2e, type: 2}
-  assemblySurface: {fileID: 191949908}
+  minBreakSpeed: 3.5
+  brokenPlateMesh: {fileID: 4300000, guid: 7b5420da8a8d472198302b91f588d4ff, type: 2}
 --- !u!114 &840251486
 MonoBehaviour:
   m_ObjectHideFlags: 0

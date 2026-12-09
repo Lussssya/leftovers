@@ -97,7 +97,8 @@ namespace Leftovers
 
             if (Time.timeScale == 0f || Input.GetKeyDown(KeyCode.Escape))
             {
-                DropHeldProduct(false);
+                if (sandwichAssembly == null || !sandwichAssembly.IsRackPlate(HeldProduct))
+                    DropHeldProduct(false);
                 ClearTarget();
                 return;
             }
