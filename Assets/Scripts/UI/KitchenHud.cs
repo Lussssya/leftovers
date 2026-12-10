@@ -12,6 +12,7 @@ namespace Leftovers
         FirstPersonController firstPersonController;
         MouseDoorInteractor doorInteractor;
         MouseCabinetInteractor cabinetInteractor;
+        MouseFoodInteractor foodInteractor;
         ProductInteractor productInteractor;
         ProductHidingSpots productHidingSpots;
         FridgeDoorAlarm[] fridgeAlarms;
@@ -55,6 +56,7 @@ namespace Leftovers
             firstPersonController = GetComponentInParent<FirstPersonController>();
             doorInteractor = GetComponent<MouseDoorInteractor>();
             cabinetInteractor = GetComponent<MouseCabinetInteractor>();
+            foodInteractor = GetComponent<MouseFoodInteractor>();
             productInteractor = GetComponent<ProductInteractor>();
             productHidingSpots = GetComponent<ProductHidingSpots>();
             microwave = FindObjectOfType<Microwave>();
@@ -273,11 +275,19 @@ namespace Leftovers
                 DrawApplianceWarning("Fridge left open. Close the door!", GetFridgeWarningShake(), showBackground: true);
             }
 
-            if (productInteractor == null || Event.current.type != EventType.Repaint)
+            if (Event.current.type != EventType.Repaint)
             {
                 return;
             }
 
+            string sandwichPrompt = foodInteractor != null ? foodInteractor.SandwichPrompt() : null;
+            if (sandwichPrompt != null)
+            {
+                DrawInteractionPrompt(sandwichPrompt, "E");
+                return;
+            }
+
+            if (productInteractor == null) return;
             if (BedroomSecrets.Instance != null && BedroomSecrets.Instance.Hovered != null)
             {
                 DrawInteractionPrompt("Open " + BedroomSecrets.Instance.DoorName, "LMB");

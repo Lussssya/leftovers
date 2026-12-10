@@ -41914,14 +41914,14 @@ MonoBehaviour:
   gameplayScene: Environment
   cameraMoveSeconds: 0.45
   openingAngle: 30
-  titleSeconds: 6
+  titleSeconds: 3
   startBeepDelaySeconds: 2
   blackoutFadeSeconds: 0
   logoFadeInSeconds: 0.05
   logoPoofDelaySeconds: 0.1
-  logoPoofDurationSeconds: 4
+  logoPoofDurationSeconds: 6
   gameRevealDelaySeconds: 2.5
-  gameRevealDurationSeconds: 2
+  gameRevealDurationSeconds: 3.6
   beepFadeDelaySeconds: 0.5
   beepFadeDurationSeconds: 3
   muffleDelaySeconds: 3

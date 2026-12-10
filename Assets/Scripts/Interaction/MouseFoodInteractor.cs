@@ -55,25 +55,55 @@ namespace Leftovers
                 return;
             }
 
-            if (!Input.GetKeyDown(KeyCode.E) || doorInteractor.Held != null ||
-                (ingredients != null && ingredients.IsCarryingIngredient))
+            if (!Input.GetKeyDown(KeyCode.E) || !HandsFreeForPickup)
             {
                 return;
             }
 
+            PickUpTargetedFood();
+        }
+
+        bool HandsFreeForPickup => (doorInteractor == null || doorInteractor.Held == null) &&
+            (ingredients == null || !ingredients.IsCarryingIngredient);
+
+        bool TryGetAimHit(out RaycastHit hit)
+        {
             Physics.SyncTransforms();
             Ray ray = interactionCamera.ScreenPointToRay(Pointer);
-            RaycastHit hit;
-            if (!Physics.Raycast(ray, out hit, reach, ~0, QueryTriggerInteraction.Collide))
+            return Physics.Raycast(ray, out hit, reach, ~0, QueryTriggerInteraction.Ignore);
+        }
+
+        MicrowaveFood TargetedFood()
+        {
+            if (!TryGetAimHit(out RaycastHit hit)) return null;
+            MicrowaveFood food = hit.collider.GetComponentInParent<MicrowaveFood>();
+            return food != null && food.isActiveAndEnabled ? food : null;
+        }
+
+        internal string SandwichPrompt()
+        {
+            if (!isActiveAndEnabled || Time.timeScale == 0f || interactionCamera == null) return null;
+            if (Held != null)
             {
-                return;
+                if (!TryGetAimHit(out RaycastHit hit)) return null;
+                if (hit.collider == servingTable) return "Put sandwich on table";
+                return microwave != null && microwave.CanPutFood(Held) && microwave.IsInteriorHit(hit)
+                    ? "Put sandwich in microwave" : null;
             }
 
-            MicrowaveFood food = hit.collider.GetComponentInParent<MicrowaveFood>();
-            if (food == null && hit.collider.transform.IsChildOf(microwave.transform))
-                food = microwave.food;
-            if (food == null || !food.isActiveAndEnabled) return;
-            if (microwave.food == food && !microwave.TakeFood(food))
+            if (!HandsFreeForPickup) return null;
+            MicrowaveFood target = TargetedFood();
+            if (target == null) return null;
+            if (microwave != null && microwave.food == target)
+                return microwave.CanTakeFood(target) ? "Take sandwich out" : null;
+            return "Pick up sandwich";
+        }
+
+        void PickUpTargetedFood()
+        {
+            MicrowaveFood food = TargetedFood();
+            if (food == null) return;
+            if (microwave != null && microwave.food == food && !microwave.TakeFood(food))
             {
                 return;
             }
@@ -103,15 +133,13 @@ namespace Leftovers
                 return;
             }
 
-            Ray ray = interactionCamera.ScreenPointToRay(Pointer);
-            Physics.SyncTransforms();
             RaycastHit hit = new RaycastHit();
-            bool hitSurface = place && Physics.Raycast(ray, out hit, reach, ~0, QueryTriggerInteraction.Ignore);
-            bool overMicrowave = hitSurface && hit.collider.transform.IsChildOf(microwave.transform);
+            bool hitSurface = place && TryGetAimHit(out hit);
+            bool overMicrowave = hitSurface && microwave != null && hit.collider.transform.IsChildOf(microwave.transform);
 
             if (overMicrowave)
             {
-                if (!microwave.PutFood(Held)) return;
+                if (!microwave.IsInteriorHit(hit) || !microwave.PutFood(Held)) return;
                 RestoreHeldColliders();
                 Held = null;
                 return;

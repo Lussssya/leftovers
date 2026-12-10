@@ -11,7 +11,8 @@ namespace Leftovers
         Assemble,
         PutInMicrowave,
         Heat,
-        RemoveFromMicrowave
+        RemoveFromMicrowave,
+        ServeOnTable
     }
 
     public class TodoListUI : MonoBehaviour
@@ -31,7 +32,8 @@ namespace Leftovers
             "Assemble the sandwich",
             "Put sandwich in microwave",
             "Open the door when the timer hits zero",
-            "Take out the sandwich"
+            "Take out the sandwich",
+            "Put the sandwich on the dining table"
         };
 
         private bool[] completed;
@@ -202,6 +204,14 @@ namespace Leftovers
                     SetActionText(tasks[currentTask]);
                     cardDetail.text = "Aim inside the open microwave and press E.";
                 }
+                return true;
+            }
+            if (currentTask == (int)SandwichTask.ServeOnTable && sandwich != null)
+            {
+                SetActionText(tasks[currentTask]);
+                cardDetail.text = sandwich.IsHeld
+                    ? "Aim at the tabletop and press E."
+                    : "Pick up the sandwich with E.";
                 return true;
             }
             return false;

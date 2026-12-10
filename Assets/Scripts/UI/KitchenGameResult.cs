@@ -20,6 +20,8 @@ namespace Leftovers
         KitchenNoise kitchenNoise;
         NoiseBarUI noiseBar;
         KitchenPlateSupply plateSupply;
+        KitchenHud kitchenHud;
+        bool sandwichServed;
         Collider table;
         float settled;
         bool ready;
@@ -44,6 +46,7 @@ namespace Leftovers
             while (FindObjectOfType<KitchenIntro>() != null) yield return null;
             microwaves = FindObjectsOfType<Microwave>();
             foods = FindObjectsOfType<MicrowaveFood>(true);
+            kitchenHud = FindObjectOfType<KitchenHud>();
             kitchenNoise = FindObjectOfType<KitchenNoise>();
             if (kitchenNoise != null)
             {
@@ -73,6 +76,11 @@ namespace Leftovers
                 }
                 return;
             }
+            if (sandwichServed)
+            {
+                TryFinishMeal();
+                return;
+            }
             bool served = false;
             foreach (MicrowaveFood food in foods)
             {
@@ -80,7 +88,7 @@ namespace Leftovers
             }
             if (served) settled += Time.deltaTime;
             else settled = 0f;
-            if (served && settled >= tableSettleSeconds) EndGame(KitchenOutcome.Win, null);
+            if (served && settled >= tableSettleSeconds) RecordServing();
         }
 
         string GetNoiseLossReason()
@@ -190,7 +198,20 @@ namespace Leftovers
             }
 
             if (ready && !Finished && FoodOnTable(food))
-                EndGame(KitchenOutcome.Win, null);
+                RecordServing();
+        }
+
+        void RecordServing()
+        {
+            sandwichServed = true;
+            TodoListUI todoList = FindObjectOfType<TodoListUI>();
+            if (todoList != null) todoList.CompleteTask(SandwichTask.ServeOnTable);
+            TryFinishMeal();
+        }
+
+        void TryFinishMeal()
+        {
+            if (kitchenHud == null || kitchenHud.RoundCompleted) EndGame(KitchenOutcome.Win, null);
         }
 
         void OnOutOfPlates()

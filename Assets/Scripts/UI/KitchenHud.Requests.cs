@@ -61,12 +61,14 @@ namespace Leftovers
 
         bool IsWrongIngredient(ProductInteractable product)
         {
-            return product != null && (product.IsExtraFood || (requestActive && !HasPendingRequest(product)));
+            if (product == null) return false;
+            return product.IsExtraFood || (requestActive && product.DisplayName != SandwichAssembly.TomatoSliceName &&
+                FindRequest(product, pendingOnly: false) < 0);
         }
 
         public void NotifyRequestedProductPickedUp(ProductInteractable product)
         {
-            int index = FindPendingRequest(product);
+            int index = FindRequest(product);
             if (index < 0)
             {
                 wrongIngredientUntil = IsWrongIngredient(product) ? Time.time + wrongIngredientDuration : 0f;
@@ -81,7 +83,7 @@ namespace Leftovers
 
         public bool NotifyRequestedProductPlaced(ProductInteractable product)
         {
-            int index = FindPendingRequest(product);
+            int index = FindRequest(product);
             if (index < 0) return false;
 
             ingredientProgress[index] = IngredientProgress.Delivered;
@@ -101,9 +103,7 @@ namespace Leftovers
             {
                 CompleteRequest();
 
-                Debug.Log(
-                    "Ingredient delivery complete! Ready for sandwich assembly."
-                );
+                Debug.Log("Ingredient delivery complete.");
             }
 
             return true;
@@ -119,7 +119,7 @@ namespace Leftovers
                 return;
             }
 
-            bool isHeld = productInteractor != null && FindPendingRequest(productInteractor.HeldProduct) == currentRequestIndex;
+            bool isHeld = productInteractor != null && FindRequest(productInteractor.HeldProduct) == currentRequestIndex;
             todoListUI.SetIngredientRequest(GetRequestedProductName(currentRequestIndex),
                 currentRequestIndex + 1, RequestedProductCount, isHeld,
                 ingredientProgress[currentRequestIndex] == IngredientProgress.PickedUp);
@@ -138,19 +138,19 @@ namespace Leftovers
 
         internal bool HasPendingRequest(ProductInteractable product)
         {
-            return FindPendingRequest(product) >= 0;
+            return FindRequest(product) >= 0;
         }
 
-        int FindPendingRequest(ProductInteractable product)
+        int FindRequest(ProductInteractable product, bool pendingOnly = true)
         {
             if (!requestActive || product == null || product.IsExtraFood) return -1;
             if (product.PlateSupply == null && productHidingSpots != null && !productHidingSpots.CanCollectProduct(product))
                 return -1;
 
             string name = product.DisplayName.Trim();
-            for (int i = currentRequestIndex; i < RequestedProductCount; i++)
+            for (int i = pendingOnly ? currentRequestIndex : 0; i < RequestedProductCount; i++)
             {
-                if (ingredientProgress[i] != IngredientProgress.Delivered &&
+                if ((!pendingOnly || ingredientProgress[i] != IngredientProgress.Delivered) &&
                     string.Equals(name, GetRequestedProductName(i), System.StringComparison.OrdinalIgnoreCase))
                     return i;
             }

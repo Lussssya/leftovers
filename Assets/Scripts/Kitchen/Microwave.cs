@@ -322,9 +322,24 @@ namespace Leftovers
             lightIsOn = on;
         }
 
+        internal bool IsInteriorHit(RaycastHit hit)
+        {
+            Transform surface = hit.collider.transform;
+            if (!surface.IsChildOf(transform) || surface.IsChildOf(door.transform)) return false;
+
+            // The inner faces of the casing point toward the space above the turntable.
+            Vector3 center = turntable.position + Vector3.Project(door.transform.position - turntable.position, transform.up);
+            return Vector3.Dot(hit.normal, center - hit.point) > 0f;
+        }
+
+        bool DoorIsAjar => door != null && door.Angle > 0f;
+
+        internal bool CanPutFood(MicrowaveFood item) => DoorIsAjar && item != null && food == null;
+        internal bool CanTakeFood(MicrowaveFood item) => DoorIsAjar && item != null && food == item;
+
         public bool PutFood(MicrowaveFood item)
         {
-            if (!IsOpen || door.Angle < 45f || food != null || item == null)
+            if (!CanPutFood(item))
             {
                 return false;
             }
@@ -342,7 +357,7 @@ namespace Leftovers
 
         public bool TakeFood(MicrowaveFood item)
         {
-            if (!IsOpen || door.Angle < 45f || food != item)
+            if (!CanTakeFood(item))
             {
                 return false;
             }

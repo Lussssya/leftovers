@@ -9,6 +9,7 @@ namespace Leftovers
         [SerializeField] Collider assemblySurface;
 
         ProductInteractable[] occupants;
+        internal Collider ServingPlate { private get; set; }
 
         public bool HasSpace
         {
@@ -172,7 +173,8 @@ namespace Leftovers
 
             for (int i = 0; i < placementPoints.Length; i++)
             {
-                if (placementPoints[i] != null && occupants[i] == null)
+                if (placementPoints[i] != null && occupants[i] == null &&
+                    !TryGetSurfacePoint(ServingPlate, placementPoints[i].position, out _))
                 {
                     return i;
                 }
